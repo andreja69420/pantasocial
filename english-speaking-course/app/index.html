@@ -1,0 +1,158 @@
+<!DOCTYPE html>
+<html lang="sr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Engleski govor B2 do C1</title>
+<meta name="claude:search" content="A 12-week English speaking course with 72 daily voice lessons, shown as a phone-friendly list. Each lesson has a Copy button that copies a ready prompt to paste into a new Claude chat. Tracks which lessons are done and keeps a notes box that is added to each copied prompt. Similar to a course checklist or lesson planner.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@600;700&family=Barlow:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:light dark;--bg:light-dark(#ffffff,#0f1216);--ink:light-dark(#14171c,#eef1f5);--mute:light-dark(#5b6370,#a3acb9);--line:light-dark(#e3e6ea,#262c35);--band:light-dark(#1d3fd8,#1a2f8f);--soft:light-dark(#f3f5f8,#171b21);--acc:#ff5a1f}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 Barlow,system-ui,sans-serif;overflow-x:clip}
+h1,h2,h3{font-family:"Barlow Condensed",Barlow,sans-serif;line-height:1.05;margin:0}
+header{background:var(--band);color:#fff;padding:28px 16px 84px}
+.wrap{max-width:760px;margin:0 auto;padding:0 16px}
+header .wrap{padding:0}
+h1{font-size:clamp(34px,8vw,50px)}
+header p{margin:8px 0 0;color:#dfe6ff;max-width:60ch}
+.today{background:var(--bg);border-radius:18px;margin-top:-64px;padding:22px;box-shadow:0 10px 30px rgb(0 0 0 / .15);border:1px solid var(--line)}
+.today .k{color:var(--acc);font-weight:600;font-size:15px}
+.today h2{font-size:clamp(30px,7vw,42px);margin:6px 0 4px}
+.meta{color:var(--mute);font-size:15px}
+.sr{background:var(--soft);border-radius:12px;padding:12px 14px;margin:14px 0;font-size:15px}
+.row{display:flex;gap:10px;flex-wrap:wrap;align-items:center}
+button{font:600 16px Barlow,sans-serif;border:0;border-radius:12px;min-height:44px;padding:0 18px;cursor:pointer}
+button:focus-visible,textarea:focus-visible,summary:focus-visible{outline:3px solid var(--acc);outline-offset:2px}
+.big{background:var(--acc);color:#fff;font-size:19px;flex:1 1 220px;min-height:56px}
+.ghost{background:var(--soft);color:var(--ink);border:1px solid var(--line)}
+.ok{color:var(--acc);font-weight:600;font-size:15px;min-height:22px;margin-top:8px}
+.steps{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:10px;margin:22px 0 0;padding:0;list-style:none;counter-reset:s}
+.steps li{background:var(--soft);border-radius:12px;padding:12px;font-size:15px;counter-increment:s}
+.steps li::before{content:counter(s);display:block;font:700 26px "Barlow Condensed",sans-serif;color:var(--band)}
+section{margin:30px 0}
+h3{font-size:26px;margin-bottom:8px}
+textarea{width:100%;min-height:110px;font:16px/1.4 Barlow,sans-serif;padding:12px;border-radius:12px;border:1px solid var(--line);background:var(--soft);color:var(--ink)}
+.hint{color:var(--mute);font-size:14px;margin:6px 0}
+label.chk{display:flex;gap:8px;align-items:center;font-size:15px;min-height:44px}
+input[type=checkbox]{width:22px;height:22px;accent-color:var(--acc)}
+details{border-top:1px solid var(--line)}
+summary{list-style:none;cursor:pointer;padding:14px 0;display:flex;justify-content:space-between;gap:10px;align-items:center;min-height:44px}
+summary::-webkit-details-marker{display:none}
+summary b{font:700 21px "Barlow Condensed",sans-serif}
+summary span{color:var(--mute);font-size:14px;flex-shrink:0}
+.bar{height:6px;background:var(--line);border-radius:3px;overflow:hidden;margin:4px 0 10px}
+.bar i{display:block;height:100%;background:var(--acc)}
+.les{display:flex;align-items:center;gap:10px;padding:10px 0;border-top:1px dashed var(--line)}
+.les .t{flex:1}
+.les .t div{font-weight:600}
+.les .t small{color:var(--mute);font-size:13px}
+.les.done .t div{color:var(--mute);text-decoration:line-through}
+.les button{padding:0 14px;font-size:15px}
+.n{font:700 20px "Barlow Condensed",sans-serif;color:var(--band);width:30px;flex-shrink:0}
+.extras{display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:10px}
+footer{color:var(--mute);font-size:14px;padding:30px 16px 50px;text-align:center}
+#fallback{display:none}
+#fallback.on{display:block}
+@media(prefers-reduced-motion:no-preference){.big{transition:transform .1s}.big:active{transform:scale(.98)}}
+</style>
+</head>
+<body>
+<header><div class="wrap">
+<h1>Engleski govor: B2 → C1</h1>
+<p>12 nedelja, 72 lekcije od 20-30 minuta, plus priprema za MUAC. Jedno dugme, jedan novi chat, voice mode.</p>
+</div></header>
+
+<main class="wrap">
+<div class="today" id="today"><p class="meta">Učitavam lekcije…</p></div>
+<div id="fallback"><p class="hint">Kopiranje nije uspelo. Označi tekst ispod i kopiraj ga ručno:</p><textarea id="fbtext" readonly></textarea></div>
+
+<ol class="steps">
+<li>Dodirni <b>Kopiraj</b></li>
+<li>Otvori <b>novi chat</b> sa Claude-om, nalepi i pošalji</li>
+<li>Uključi <b>voice mode</b> i reci "hi"</li>
+<li>Na kraju otkucaj <b>LOG</b> i prepiši 5 fraza i ★ greške u kutiju ispod</li>
+</ol>
+
+<section>
+<h3>Za sledeću lekciju</h3>
+<p class="hint">Ovde drži svoje ★ greške i 5 fraza iz poslednje lekcije. Automatski se dodaju na kraj kopiranog prompta. Čuva se samo u ovom pregledaču.</p>
+<textarea id="notes" placeholder="npr. ★ You said: I am here since two years → I've been here for two years&#10;Phrases: to be honest, the thing is…"></textarea>
+<label class="chk"><input type="checkbox" id="addnotes" checked> Dodaj ove beleške uz prompt</label>
+</section>
+
+<section>
+<h3>Testovi i ATC vežbe</h3>
+<div class="extras" id="extras"></div>
+</section>
+
+<section>
+<h3>Sve lekcije</h3>
+<p class="hint" id="progress"></p>
+<div id="weeks"></div>
+</section>
+</main>
+<footer>Posle dugih odgovora reci "done". Komande: "next step", "repeat", "slower", "stop the lesson". Svaka lekcija ide u novi chat.</footer>
+
+<script>
+{
+const KIND={"Everyday conversation":"Svakodnevni razgovor","Opinions & debate":"Mišljenje i debata","Storytelling":"Pričanje priča","Explaining complex topics":"Objašnjavanje","Phrasal verbs & idioms":"Frazni glagoli i idiomi","Pronunciation":"Izgovor","ATC interview":"ATC intervju","ATC group assessment":"ATC grupna procena","Review":"Ponavljanje","Progress test":"Progres test"};
+const WEEKS=["Probijanje leda","Svakodnevni razgovor","Mišljenje i diskusija","Utvrđivanje + test 1","Objašnjavanje","Priče i ubeđivanje","Preciznost i nijanse","Utvrđivanje + test 2","Složene situacije","Prezentacije","Spontanost","Finale + test 3"];
+const store={get(k,d){try{const v=localStorage.getItem(k);return v==null?d:JSON.parse(v)}catch(e){return d}},set(k,v){try{localStorage.setItem(k,JSON.stringify(v))}catch(e){}}};
+const esc=s=>String(s).replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+const md=s=>esc(s).replace(/\*\*(.+?)\*\*/g,"<b>$1</b>").replace(/\*(.+?)\*/g,"<i>$1</i>").replace(/`(.+?)`/g,"<code>$1</code>");
+let data=null,done=new Set(store.get("esc-done",[]));
+const notes=document.getElementById("notes"),addn=document.getElementById("addnotes");
+notes.value=store.get("esc-notes","");
+addn.checked=store.get("esc-addnotes",true);
+notes.addEventListener("input",()=>store.set("esc-notes",notes.value));
+addn.addEventListener("change",()=>store.set("esc-addnotes",addn.checked));
+
+function full(p){const t=notes.value.trim();return addn.checked&&t?p+"\nMY NOTES (pasted):\n"+t+"\n":p}
+async function copy(p,msgEl){
+  const text=full(p),fb=document.getElementById("fallback");
+  try{await navigator.clipboard.writeText(text);fb.classList.remove("on");if(msgEl)msgEl.textContent="Kopirano ✓ Sad otvori novi chat sa Claude-om i nalepi."}
+  catch(e){fb.classList.add("on");const ta=document.getElementById("fbtext");ta.value=text;ta.focus();ta.select();fb.scrollIntoView({block:"center"});if(msgEl)msgEl.textContent="Kopiraj ručno iz polja ispod."}
+}
+function next(){return data.lessons.find(l=>!done.has(l.n))||data.lessons[data.lessons.length-1]}
+function renderToday(){
+  const l=next(),el=document.getElementById("today"),first=done.size===0;
+  el.innerHTML=`<div class="k">${first?"Dan 1: level test, a sutra lekcija 1":"Danas"}</div>
+  <h2>Lekcija ${l.n}: ${esc(l.title)}</h2>
+  <div class="meta">Nedelja ${l.week}, dan ${l.day} · ${esc(KIND[l.kind]||l.kind)} · ${esc(l.dur)}</div>
+  ${l.sr?`<div class="sr">${md(l.sr)}</div>`:""}
+  ${first?`<div class="row" style="margin-bottom:10px"><button class="big" id="tlevel">1. Kopiraj level test</button></div>`:""}<div class="row"><button class="big" id="tcopy">${first?"2. ":""}Kopiraj lekciju ${l.n}</button><button class="ghost" id="tdone">Završeno ✓</button></div>
+  <div class="ok" id="tmsg"></div>`;
+  document.getElementById("tcopy").onclick=()=>copy(l.prompt,document.getElementById("tmsg"));
+  document.getElementById("tdone").onclick=()=>{toggle(l.n,true)};
+  if(first)document.getElementById("tlevel").onclick=()=>copy(data.extras[0].prompt,document.getElementById("tmsg"));
+}
+function toggle(n,v){v?done.add(n):done.delete(n);store.set("esc-done",[...done]);render()}
+function renderWeeks(){
+  const box=document.getElementById("weeks"),cur=next().week,open=store.get("esc-open",null);
+  box.innerHTML=WEEKS.map((name,i)=>{
+    const w=i+1,ls=data.lessons.filter(l=>l.week===w),d=ls.filter(l=>done.has(l.n)).length;
+    return `<details ${w===(open??cur)?"open":""} data-w="${w}"><summary><b>Nedelja ${w}: ${esc(name)}</b><span>${d}/${ls.length}</span></summary>
+    <div class="bar"><i style="width:${d/ls.length*100}%"></i></div>
+    ${ls.map(l=>`<div class="les ${done.has(l.n)?"done":""}"><span class="n">${l.n}</span><div class="t"><div>${esc(l.title)}</div><small>${esc(KIND[l.kind]||l.kind)} · ${esc(l.dur)}</small></div>
+    <input type="checkbox" aria-label="Završeno ${l.n}" data-n="${l.n}" ${done.has(l.n)?"checked":""}><button class="ghost" data-c="${l.n}">Kopiraj</button></div>`).join("")}</details>`}).join("");
+  document.getElementById("progress").textContent=`Završeno ${done.size} od ${data.lessons.length} lekcije.`;
+}
+function renderExtras(){
+  document.getElementById("extras").innerHTML=data.extras.map(x=>`<button class="ghost" data-x="${x.id}">Kopiraj: ${esc(x.title)}</button>`).join("");
+}
+function render(){renderToday();renderWeeks()}
+document.addEventListener("click",e=>{
+  const c=e.target.closest("[data-c]"),x=e.target.closest("[data-x]");
+  if(c){const l=data.lessons.find(l=>l.n==c.dataset.c);copy(l.prompt,null);c.textContent="Kopirano ✓";setTimeout(()=>c.textContent="Kopiraj",2500)}
+  if(x){const it=data.extras.find(i=>i.id===x.dataset.x);copy(it.prompt,null);const t=x.textContent;x.textContent="Kopirano ✓";setTimeout(()=>x.textContent=t,2500)}
+});
+document.addEventListener("change",e=>{if(e.target.dataset.n)toggle(+e.target.dataset.n,e.target.checked)});
+document.addEventListener("toggle",e=>{if(e.target.tagName==="DETAILS"&&e.target.open)store.set("esc-open",+e.target.dataset.w)},true);
+fetch("course.json").then(r=>r.json()).then(j=>{data=j;renderExtras();render()}).catch(()=>{document.getElementById("today").innerHTML='<p class="meta">Lekcije nisu mogle da se učitaju. Osveži stranicu.</p>'});
+}
+</script>
+</body>
+</html>
