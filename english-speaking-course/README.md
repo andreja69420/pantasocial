@@ -1,12 +1,12 @@
 # Kurs govornog engleskog B2 → C1 (+ priprema za EUROCONTROL MUAC)
 
-1. **Dan 1:** otvori `level_test.md`, kopiraj prompt u novi chat sa Claude-om, uključi voice mode i uradi test od 15 minuta. Rezultat upiši u `mistakes_log.md`.
-2. **Svaki dan (5-6 dana nedeljno):** otvori sledeću lekciju u `lessons/` (lesson_01.md, lesson_02.md...) i kopiraj sve od linije `--- PROMPT START ---` do kraja.
+1. **Dan 1:** otvori `level_test.md`, kopiraj prompt u **novi chat** sa Claude-om, pošalji ga, uključi **voice mode** i reci "hi". Snimi Part 2 na telefonu, a rezultat upiši u `mistakes_log.md`.
+2. **Svaki dan:** otvori sledeću lekciju u `lessons/` i kopiraj sve od linije `--- PROMPT START ---` do kraja. Ispod prompta nalepi svoje ★ greške i 5 fraza iz prošle lekcije, pa pošalji. Claude odgovori "Ready", a ti uključiš voice mode i kažeš "hi".
 3. Svaka lekcija ide u **novi chat**. Lekcije ne zavise jedna od druge, pa ne nastavljaj stari razgovor.
-4. Uključi **voice mode** i pričaj što više. Claude te neće prekidati: greške dobijaš na kraju (najviše 5), sa ispravkom i prirodnijom verzijom.
-5. Feedback i 5 fraza kopiraj iz transkripta u `mistakes_log.md`. Greške koje se ponavljaju označi sa ★.
-6. **Domaći (1 min):** snimi se diktafonom na telefonu, preslušaj jednom i zapiši bar jednu grešku koju sam čuješ.
-7. **Dan 6 je ponavljanje:** pre slanja prompta, na kraj nalepi svoje ★ greške iz loga.
-8. **Nedelje 4, 8 i 12** imaju progres test. Nalepi rezultate prethodnog testa da Claude uporedi napredak.
-9. Za dodatnu ATC vežbu (npr. 7. dan ili pred pravu procenu) koristi `interview_practice.md` i `group_assessment.md`.
-10. Plan svih 12 nedelja je u `course_plan.md`, a istraživanje na kome se kurs zasniva u `research.md`. Ako propustiš više od 3 dana, ponovi poslednju review lekciju.
+4. Pričaj što više. Posle dugih odgovora reci **"done"**. Komande: **"next step"** (dalje), **"repeat"** ili **"slower"** (ponovi), **"stop the lesson"** (pravo na feedback).
+5. Claude te ne prekida. Na kraju sa tobom prođe najviše 5 grešaka: prvo pokušaš sam da ih ispraviš, pa čuješ ispravnu i prirodniju verziju. Posle toga ponoviš odgovor od 60 sekundi bez tih grešaka.
+6. Kad lekcija završi, izađi iz voice moda i otkucaj **LOG**. Pisane beleške kopiraj u `mistakes_log.md`, a greške koje se ponavljaju označi sa ★.
+7. **Domaći (1 min):** snimi se diktafonom, preslušaj i zapiši bar jednu grešku. Pred svaku review lekciju (dan 6) prepiši 30-45 sekundi jednog snimka od reči do reči, sam ga ispravi i nalepi uz prompt.
+8. **Nedelje 4, 8 i 12** imaju progres test. Stare rezultate nalepi tek **posle** novih ocena, da Claude uporedi napredak.
+9. Ako radiš 5 dana nedeljno, kurs traje oko 14 nedelja, ili preskoči lekciju sa idiomima (nikad review, test ili ATC lekciju). Lekcije 45, 65, 69 i 70 traju 30-35 minuta.
+10. Za dodatnu ATC vežbu koristi `interview_practice.md` i `group_assessment.md`. Plan je u `course_plan.md`, istraživanje u `research.md`. Ako propustiš više od 3 dana, ponovi poslednju review lekciju.

@@ -63,7 +63,7 @@ Oral corrective feedback works overall (Lyster & Saito). Immediate versus delaye
 **What I took:**
 - Your rule ("don't correct me mid-sentence, give feedback at the end") is supported by the evidence, so every lesson uses it.
 - Feedback is capped at the **5 most important errors** (repeated errors, or ones a listener would notice), in the format **You said → Correct → More natural**.
-- After feedback you **say each natural version once out loud**. Producing the corrected form yourself is more useful than only reading it.
+- Feedback is **interactive**: you first try to fix each error yourself, then say the natural version, then give a **60-second redo** of your main answer with the corrected forms. Producing the corrected form yourself is more useful than only reading it.
 
 ---
 
@@ -78,7 +78,7 @@ Learners who transcribed and corrected their own recorded speech noticed more er
 
 **What I took:**
 - Every homework is a **1-minute recording on your phone**. You listen back once and write down at least one error yourself.
-- Voice mode already gives you a transcript of what you said. In review lessons you paste your lines from `mistakes_log.md` so Claude builds drills from **your** errors.
+- **Before each review**, you transcribe 30–45 seconds of one recording word for word, correct it yourself and paste it into the review. You also paste your ★ lines from `mistakes_log.md` (into any lesson), so Claude builds drills from **your** errors.
 
 ---
 
@@ -154,7 +154,7 @@ Task-based programmes (real goals, focus on meaning, language attention after th
 
 **Pronunciation**
 - /θ/ substitutions by Serbian speakers: https://repository.stcloudstate.edu/stcloud_ling/vol5/iss1/7
-- Word-final voicing (*bad/bat*, *dog/dock*) not fully mastered: https://belgrade-bells.fil.bg.ac.rs/index.php/belgrade-bells/article/download/bells-2020-12-2/215/416
+- Word-final voicing (*bad/bat*, *dog/dock*) is not fully mastered; learners keep the Serbian way of producing voicing: https://belgrade-bells.fil.bg.ac.rs/index.php/belgrade-bells/article/download/bells-2020-12-2/215/416. In English the main cue for a final voiced consonant is the **longer vowel** before it (*bad* has a longer vowel than *bat*), and Serbian doesn't use vowel length this way. Serbian does not systematically devoice final consonants, so the problem is vowel length, not devoicing.
 - Vowels: trouble with /ʌ/ and with /æ/ vs /e/ (Serbian has 5 vowels): https://casopisi.junis.ni.ac.rs/index.php/FULingLit/article/download/1683/1204
 - Word stress transferred from Serbian: https://espeap.junis.ni.ac.rs/index.php/espeap/article/download/513/304
 
@@ -168,7 +168,8 @@ Task-based programmes (real goals, focus on meaning, language attention after th
 7. **Verb patterns**: "explain me", "discuss about", "suggest him to". *(teacher-reported)*
 8. **Collocations**: *make/do/take* ("make a photo"), *learn/study*. *(teacher-reported)*
 9. **False friends**: *actually* (= zapravo, not "aktuelno"), *eventually* (= na kraju), *sympathetic* (= saosećajan), *concurrence*, *fabric* (= tkanina, not "fabrika"). *(teacher-reported)*
-10. **Pronunciation**: /θ ð/, final voiced consonants, /æ/–/e/, /ʌ/, /ɪ/–/iː/, schwa and word stress, *-ng* pronounced /ŋg/.
+10. **Common lexical and grammar slips** *(teacher-reported)*: "I have 20 years", "I'm agree", "people is", "more better", *until* instead of *by* for deadlines, "how it's called", "make a party", *borrow/lend* and *learn/teach* confusion, *possibility* for *chance/opportunity*, *faculty* for *university*, *control* for *check*.
+11. **Pronunciation**: /θ ð/, vowel length before final voiced consonants, /æ/–/e/, /ʌ/, /ɪ/–/iː/, schwa and word stress, *-ng* pronounced /ŋg/.
 
 **What I took:** Claude gets this list in every lesson as "watch especially for", so feedback focuses on your likely errors.
 
@@ -188,19 +189,33 @@ Task-based programmes (real goals, focus on meaning, language attention after th
 4. **Know the limits.** The AI judges a transcript, not your sound, so record yourself. The AI can also be too nice, so the prompts ask for honest, prioritised feedback.
 5. **Consistency matters more than session length**, so the course uses short daily sessions (20–30 min, 6 days a week).
 
+**Voice mode design decisions (from a review of the prompts):**
+- Voice mode sends speech as soon as you pause, so long answers can arrive in pieces. Claude is told to answer an unfinished turn only with "Mm-hm, go on", and to wait for "done" during monologues.
+- Claude only sees a transcript, and speech recognition often "fixes" pronunciation and drops fillers. So Claude doesn't judge sounds or stress, fluency is judged from turn length, restarts and unfinished sentences, and likely transcription errors are not counted as your mistakes.
+- Long feedback read aloud is hard to follow. Feedback is therefore spoken one mistake at a time (you try to fix it first, which is retrieval practice), and the full written version comes when you type **LOG**.
+- Multi-character role-plays are limited to two speakers per reply, so you can get the floor.
+- The first reply is a single "Ready" line, so the conversation itself starts in voice mode.
+
 ---
 
 ## 11. EUROCONTROL MUAC selection
 
-- **Official MUAC student ATCO recruitment**: https://atco.eurocontrol.int/ and https://atco.eurocontrol.int/apply/. The process has three phases: (1) **FEAST** online tests (English, mental arithmetic, decision-making and more); (2) a **group assessment**, which tests how you apply those skills under working conditions; (3) an **interview with active controllers, psychologists, and training and HR experts**. A medical follows. The group assessment can be taken **only once**.
+- **Official MUAC student ATCO recruitment, main page and FAQ**: https://atco.eurocontrol.int/ (apply page: https://atco.eurocontrol.int/apply/; the apply page is partly outdated). Checked December 2026:
+  - **Steps:** online pre-screening, then **FEAST** (English, mental arithmetic, decision-making, logical reasoning, memory, spatial orientation, multitasking), then a **group assessment plus a personality questionnaire**. The group assessment assesses **stress management, teamwork, logical reasoning, assertiveness, proactiveness** and can be taken **only once**. Next is an **interview with active controllers, psychologists, and training and HR experts**, which assesses motivation, background, work experience, job knowledge, stress resistance, personality and interactive proficiency. The last steps are a medical, a security clearance and a contract with a commitment of at least 4 years.
+  - **Eligibility:** under 27 when training starts; a national of a EUROCONTROL Member State (Serbia is one); secondary education with maths and English; good English.
+  - **Odds:** about 6% of applicants are selected, and about half of trainees qualify.
+  - **Training:** about 3–3.5 years. It starts at **GATE Aviation Training in Copenhagen**, then continues with simulator and on-the-job training in Maastricht. Dutch, German and French are not required but help with integration.
+- **MUAC 2025 performance**: https://www.eurocontrol.int/press-release/eurocontrol-muac-reports-strong-performance-2025-safely-handling-over-18-million. The upper airspace runs from FL245 to FL660 over Belgium, the Netherlands, Luxembourg and north-west Germany. MUAC handled about 1.83 million flights in 2025, and the record day was 5,831 flights.
+- These facts are in the **MUAC FACTSHEET** included in every ATC interview prompt, so the AI board doesn't invent facts. Check them again on the official site before the real interview.
 - **FEAST**: https://www.eurocontrol.int/service/first-european-air-traffic-controller-selection-test
-- **Third-party guide to MUAC selection** (not official, so check details): https://radarreadyacademy.com/guides/eurocontrol-muac-atc-guide/. It says the group phase looks at **stress management, teamwork, logical reasoning, assertiveness, proactiveness**, and the interview at **motivation, background, job knowledge, stress resistance, personality**.
+- **Third-party guide to MUAC selection** (not official): https://radarreadyacademy.com/guides/eurocontrol-muac-atc-guide/. Its competency list matches the official FAQ.
 - **SKYbrary: ATCO selection procedures**: https://skybrary.aero/index.php/Selection_Procedures_for_Air_Traffic_Controllers
 - **ICAO language proficiency (Doc 9835 rating scale)**: https://www.iata.org/training/Documents/ICAO-Language-Proficiency-Requirements.pdf. It rates pronunciation, structure, vocabulary, fluency, comprehension and interactions. Level 4 is the operational minimum, and there is a "big jump" between Level 4 and Level 5. A typical Level 4 weakness is handling the **unexpected turn of events**.
 
 **What I took:**
 - `interview_practice.md` uses a three-person board (controller, psychologist, HR/training) and the competencies above. Answers use the **STAR** structure (Situation, Task, Action, Result), the standard format for competency-based interviews.
-- `group_assessment.md` and the 5 group lessons train what assessors watch: contributing early, structuring, assertiveness without dominance, listening and building on others, bringing in quiet members, summarising and keeping time.
+- `group_assessment.md` and the 5 group lessons are scored on the **five official criteria** (stress management, teamwork, logical reasoning, assertiveness, proactiveness), plus listening and time management. One scenario uses split information, where each candidate holds part of the data, to test logical reasoning.
+- `mistakes_log.md` has a **STAR story bank** (6 fixed stories). Interview boards probe the same story several times for consistency.
 - **"Handling the unexpected"** (ICAO) appears as surprise twists in role-plays from week 9 on, plus clarifying and read-back practice (lesson 64).
 - I could not find official MUAC interview questions. The questions in this course are **typical competency-based ATCO questions**, not leaked or official ones.
 

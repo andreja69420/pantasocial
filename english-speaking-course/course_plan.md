@@ -8,14 +8,19 @@
 
 | Part | Time | Research basis (see research.md) |
 |---|---|---|
-| Warm-up on the topic | 2 min | Activates vocabulary and lowers anxiety (section 10) |
+| Warm-up on the topic (from week 5: plus an "impromptu minute" on a random topic) | 2-3 min | Activates vocabulary; regular unprepared speaking trains spontaneity (sections 1, 10) |
 | Main task: real-life role-play, discussion, retelling, debate, interview or group simulation | 12-15 min | Task-based learning (section 8); you speak 70% or more; Claude asks follow-ups and pushes for longer answers (pushed output) |
 | Fluency round (in many lessons): the same content again, faster (3 → 2 → 1.5 min) | 3-4 min | 4/3/2 (Nation; de Jong & Perfetti; Tran & Saito) (section 2) |
-| Delayed feedback: max 5 errors, You said → Correct → More natural, then you say them out loud | 4 min | Delayed CF + fluency practice improves accuracy too (sections 2-3) |
-| 5 phrases to keep + 1-minute homework, recorded and self-reviewed | 2 min | Formulaic language (section 5); self-transcription and noticing (section 4) |
-| Phrases from 2 lessons ago and about a week ago are recycled | throughout | Spaced repetition (section 6) |
+| Delayed feedback, spoken and interactive: max 5 errors, you try to fix each one first, then hear the correct and more natural version and say it; then a 60-second redo with the corrected forms | 5 min | Delayed CF + fluency practice improves accuracy too; self-repair and pushed output (sections 2-3) |
+| 5 phrases to keep + 1-minute homework, recorded and self-reviewed; type LOG for written notes | 1-2 min | Formulaic language (section 5); noticing (section 4) |
+| Phrases from 2 lessons ago, about a week ago and about 3 weeks ago are recycled; you can paste your ★ mistakes and last phrases into any lesson | throughout | Spaced repetition (section 6) |
+| Before each review: transcribe 30-45 s of one of your recordings word for word and correct it yourself | 10 min, offline | Self-transcription (section 4) |
 
-**Weekly rhythm:** days 1-5 are new lessons, day 6 is a review (retrieval quick-fire + repeating one task). In weeks 4, 8 and 12, day 5 is a month review and day 6 is a **progress test** (same CEFR rubric as the level test, so you can compare).
+**Weekly rhythm:** days 1-5 are new lessons, day 6 is a review (retrieval quick-fire + repeating one task from the week, word for word). In weeks 4, 8 and 12, day 5 is a month review and day 6 is a **progress test** (same CEFR rubric as the level test, so you can compare).
+
+**5-day weeks:** the plan has 6 lessons a week. If you only manage 5 days, either let the course run about 14 weeks, or skip that week's *Phrasal verbs & idioms* lesson. Never skip a review, a test or an ATC lesson.
+
+**Long sessions:** lessons 45, 65, 69 and 70 are full simulations (30-35 min). Do them on a day when you have more time.
 
 **Strands across the course:**
 
@@ -193,7 +198,7 @@
 
 1. **Test scores** (level test, then lessons 24, 48 and 72): 5 CEFR criteria scored 1-5, so you can compare them directly in `mistakes_log.md`.
 2. **Recordings:** your lesson 5 answer "Why ATC?" is re-recorded in lessons 22 and 70. Your homework recordings from week 1 are re-recorded in the month reviews.
-3. **Mistakes log:** watch which errors keep coming back (mark them with ★). By week 12, the same error should not appear in more than 1 lesson in 5.
+3. **Mistakes log:** watch which errors keep coming back (mark them with ★) and the daily accuracy count (articles / tenses / prepositions). By week 12, the same error should not appear in more than 1 lesson in 5.
 4. **Target for C1 by week 12:** all five criteria at "C1" or at least "B2+". Fluency: 2-minute turns without long pauses. Accuracy: errors rare in articles, tenses and prepositions.
 
 ## If you miss days
