@@ -386,6 +386,15 @@ Three separate claims, with different confidence:
 * **Inside the searched pixels.** About three quarters of the injected planets
   were missed, mostly because they fell on too few usable nights.
 
+**Where to look next.** Weight each remaining reference planet by the chance
+that every search so far missed it. Then 55% of what is untested lies in one
+box: RA 2h–8h, Dec 0° to +30°, across Aries, Taurus, Orion and Gemini. That is
+2,578 deg², or 6% of the sky, centred near RA 5.0h, Dec +16°.
+- There the planet would be near aphelion: median V ≈ 22.4, about 650 au away.
+- 90% of the box has fewer than five DECam nights, and a third of it lies
+  within 10° of the galactic plane.
+- It is at opposition in December.
+
 Rubin Observatory's Legacy Survey of Space and Time images the southern sky
 every few nights, deeper than any single DECam exposure used here. It is
 expected to settle the question.
