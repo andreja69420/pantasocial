@@ -1,0 +1,2 @@
+pix,ra,dec,nights,r,rms,V_mean,V_night_sd,neg_diff,drb_median,covered_nights,expected_det_nights,observed_det_nights,p_this_few,p9_rms,p9_penalty
+8353,273.5524,-20.6366,5,287.5,0.258,18.66,0.39,0,0.99999225,363,209.2,0,0.0,138.655,201.078

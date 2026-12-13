@@ -3,8 +3,9 @@
 Work done on 2026-12-13 in a cloud container, using public archives only:
 NOIRLab Source Catalog DR2 (NSC), IRAS, AKARI, AllWISE, 2MASS, DES DR2, Gaia
 DR3, JPL Horizons, the JPL Small-Body Database, IMCCE SkyBoT, the Fink
-broker's Rubin alert archive, the Brown & Batygin (2021) Planet Nine reference
-population, and arXiv.
+broker's Rubin alert archive, ZTF public alerts from the ALeRCE broker, IRSA's
+ZTF image metadata and moving-object search, the Brown & Batygin (2021) Planet
+Nine reference population, and arXiv.
 
 ## Bottom line
 
@@ -23,9 +24,16 @@ this search didn't either. Here is what can be said with high confidence:
 3. **The 2026 Rubin alerts show no Planet Nine in the 893 deg² I could search.**
    I ran the same pipeline on alerts from the Rubin Observatory (section 4).
    It adds 0.5% of the remaining reference planets.
-4. **Planet Nine is not ruled out.** Together with ZTF, DES and Pan-STARRS,
-   about 81% of the Brown & Batygin reference population is now excluded.
-   Getting past 90% is not possible with public data today (section 4).
+4. **ZTF's public alerts from 2018–2026 show no Planet Nine in the 604 deg² of
+   crowded Milky Way sky I searched.** This is where a bright planet (V < 20.8)
+   was least tested (section 4). Six tracks passed the cuts. All six fail
+   because a real body that bright would have set off alerts on 88–207 more
+   nights, and only 0–5 such nights exist. The search adds 2.9% of the
+   remaining reference planets.
+5. **Planet Nine is not ruled out.** Together with the earlier ZTF, DES and
+   Pan-STARRS searches, about 82% of the Brown & Batygin reference population
+   is now excluded. Getting past 90% is not possible with public data today
+   (section 4).
 
 A confident "found it" would need a body detected on many nights, with one orbit
 that fits every detection and a consistent brightness. Nothing in this work
@@ -337,7 +345,18 @@ detections, and with them more chance tracks.
   (section 4).
 - `rubin_tracks_before_cuts.csv`: every real and scrambled-time Rubin track
   before the final cuts, and whether it passes them.
-- `coverage_map.png`: the sky map.
+- `ztf_targets.csv`, `ztf_pixel_summary.csv`, `ztf_injections.csv`: the ZTF
+  alert search's pixels, completeness and injected planets (section 4).
+- `ztf_real_tracks.csv`, `ztf_vet.csv`: the six real ZTF tracks that pass
+  the cuts and their vetting. `ztf_scr1_tracks.csv` and `ztf_vet_scr1.csv`
+  are the same for the scrambled-time control.
+- `ztf_deep3809.csv`: the night-by-night check of the one ZTF track that fits
+  a Planet Nine-like orbit.
+- `ztf_calibration.csv`: ZTF alert rates for Quaoar and 2002 MS4 against how
+  far each image's limit lies below the body's brightness.
+- `coverage_map.png`: the sky map. It shades each pixel by the share of its
+  remaining reference planets that at least one search (DECam, Rubin or ZTF)
+  would have recovered.
 
 ## 3. Other literature predictions checked
 
@@ -378,20 +397,22 @@ Three separate claims, with different confidence:
    of where the planet could be:
    - ZTF, DES and Pan-STARRS already exclude 78.3% of it.
    - This search catches an expected 13.3% of the remaining 21.7%, which is
-     another 2.9% of the whole population. The Rubin alert search adds 0.5%,
-     for 13.8% of the remaining planets in all.
-   - Together, about 81% of reference Planet Nines would have been detected by
-     at least one of these searches. About 19% of the hypothesis is untested.
+     another 2.9% of the whole population. The Rubin alert search adds 0.5%
+     and the ZTF alert search 2.9%, for 16.7% of the remaining planets in all.
+   - Together, about 82% of reference Planet Nines would have been detected by
+     at least one of these searches. About 18% of the hypothesis is untested.
 
    Suppose you gave Planet Nine even odds before any survey. These
-   non-detections lower that to about 16%. The odds move, but the planet is not
+   non-detections lower that to about 15%. The odds move, but the planet is not
    excluded.
 
 **Where it can still hide:**
 
 * **In the galactic plane.** About 20% of the remaining population is there.
   Crowding defeats single-epoch catalogs; even after the 1″ re-search,
-  completeness there is low.
+  completeness there is low. Difference-image alerts cope with crowding, but
+  ZTF's alerts reach only V ≈ 20 there, and ALeRCE has no ZTF alerts south of
+  Dec ≈ −29°.
 * **Fainter than V ≈ 23.** That is 17% of the remaining population, below what
   single DECam exposures reach.
 * **On sky DECam imaged on fewer than 5 nights in 2013–2019.** This is most of
@@ -400,7 +421,7 @@ Three separate claims, with different confidence:
   were missed, mostly because they fell on too few usable nights.
 
 **Where to look next.** Weight each remaining reference planet by the chance
-that every search so far missed it. Then 55% of what is untested lies in one
+that every search so far missed it. Then 57% of what is untested lies in one
 box: RA 2h–8h, Dec 0° to +30°, across Aries, Taurus, Orion and Gemini. That is
 2,578 deg², or 6% of the sky, centred near RA 5.0h, Dec +16°.
 - There the planet would be near aphelion: median V ≈ 22.4, about 650 au away.
@@ -446,6 +467,85 @@ expected to settle the question.
   2026 Rubin mostly watched sky DECam had already covered, and no alert lies
   within 5° of the Taurus–Orion box's centre. Remaining reference planets with
   at least 5 Rubin nights hold 0.7% of the untested weight.
+- **Taurus–Orion check.** Later on 13 December I probed Fink with 1° cones at
+  30 grid points across the box (RA 2h–8h, Dec +5°, +15° and +25°;
+  `src/fink_probe.py`). None holds a single alert, while the same probe gives
+  about 47,000 alerts each in the ELAIS-S1 and ECDFS deep fields. Rubin had not
+  yet sent alerts from the box.
+
+**ZTF alert search** (`src/ztf_targets.py` to `src/ztf_vet.py`). A planet
+brighter than V ≈ 21 should show up in ZTF's public alerts. These come from
+difference images, so crowding matters less than in single-epoch catalogs.
+Brown & Batygin's ZTF search (2022) used the early public data releases. The
+alerts I used run from June 2018 to 13 December 2026.
+- **Targets.** I took the nside-32 pixels north of Dec −32° where remaining
+  reference planets brighter than V 20.8, weighted by the chance that every
+  search so far missed them, add up to at least 2: 255 pixels, 856 deg². 97%
+  of that weight lies within 40° of Galactic longitude 0°, where crowding left
+  the DECam search weak and the ZTF + Pan-STARRS limit is only V 17–18.75.
+- **Detections.** For each pixel I downloaded every ALeRCE alert object and
+  kept those whose detections all fall on one night. I dropped objects with
+  earlier detections at the same spot (`ndethist` more than 2 above `ndet`).
+  Positions come from ALeRCE and times from the mid-point of each object's
+  detections.
+  - ALeRCE has few alerts from 2018 and only part of 2019–2020. It is
+    complete from 2021.
+  - It holds no alerts south of Dec ≈ −29°, so 75 of the 255 pixels are empty
+    even where IRSA has images. That leaves 180 pixels, 604 deg².
+  - A cone centred exactly on RA 0 makes the ALeRCE API fail (HTTP 500), so
+    the download shifts such centres by 0.36″.
+- **Images and depth.** IRSA's image table gives every ZTF image overlapping
+  each pixel with its 5σ limit, seeing and quality flags. I kept public images
+  (`ipac_gid` 1) with no quality flags, on nights when ALeRCE holds alerts for
+  the pixel.
+- **Calibration on real bodies** (`src/ztf_calib.py`,
+  `results/ztf_calibration.csv`). IRSA's moving-object search lists the ZTF
+  images that covered Quaoar (V 18.8) and 2002 MS4 (V 20.4). I then looked
+  for an ALeRCE alert within 3″ of the predicted position in each image.
+  - Partnership and Caltech images give no public alerts (0 of 874 for
+    Quaoar). Flagged images give almost none (12 of 134).
+  - Of clean public images, Quaoar sets off an alert in 1% when it is fainter
+    than the image limit, 12% when it is 0–0.5 mag brighter, and 34%, 39% and
+    44% when it is 0.5–1, 1–1.5 and 1.5–2 mag brighter. Bad seeing lowers the
+    rate: 54% below 2″, 25% above 3″.
+  - 2002 MS4 sits at or below the limit and gave 3 alerts in 1,127 clean
+    public images, as the Quaoar rates predict.
+  - The injections therefore need a planet at least 0.5 mag brighter than an
+    image's limit, and then give it a 40% chance of an alert per image. The
+    measured rate for such images is 37.5%, so the completeness below may be
+    a few percent optimistic.
+- **Same pipeline.** Linking, orbit fits and final cuts are those of the DECam
+  search. The magnitude-scatter cut moves to vetting, because the linker sees
+  placeholder magnitudes. 2,926 planets were injected into the 180 pixels.
+- **Result: six real tracks pass the cuts, and all six fail vetting**
+  (`src/ztf_vet.py`, `results/ztf_vet.csv`).
+  - Five are toward the Galactic anticentre (RA 6.2h–6.5h, Dec +19° to +23°)
+    and one toward the bulge (RA 19.1h, Dec −25°).
+  - For each, I predicted the orbit on every usable image night and looked for
+    an alert within 3″. A real body at their brightness (V 18.5–19.6) should
+    have set off alerts on 88–207 more nights. There are 0–5, and the chance
+    of so few is below 1 in 20,000 for every track.
+  - Three tracks include a negative difference, meaning a star that faded, not
+    a new source. Two have night-to-night brightness scatter above 0.8 mag.
+    Five do not fit a Planet Nine-like orbit.
+  - The one that does fit (RA 93.85°, Dec +21.49°, 521 au) got a further
+    check (`src/ztf_deepcheck.py`, `results/ztf_deep3809.csv`). I ran a fresh
+    10″ ALeRCE cone at the predicted position on each of the 473 nights with
+    an image there. No alert appears except on the track's own nights, and its
+    first detection is a negative difference.
+- **Completeness.** 22.8% of the injected planets were recovered: 55% at
+  V 15–20, 7% at V 20–20.8, none fainter. Bulge image limits are about V 20.2.
+- **Scrambled time** (seed 1, on 47 randomly chosen pixels that hold alerts).
+  One chance track passes the cuts and fails vetting the same way (209
+  expected alert nights, 0 seen). Scaled to 180 pixels, that is about 4
+  chance tracks; the real search found 6. Within counting noise, chance
+  alone explains the real tracks.
+- **What it adds.** 639 of the 21,740 remaining reference planets (2.94%)
+  would have been caught here and by neither the DECam nor the Rubin search.
+- **Other routes that did not work.** Fink's ZTF API and NOIRLab's image
+  archive were unreachable from this container. DECaPS DR1 single-epoch
+  photometry, built for crowded fields, is on Data Lab, but its footprint
+  holds only 0.9% of the untested weight.
 
 **Catalogued objects.** Rubin's own solar-system pipeline links moving objects
 and reports them to the Minor Planet Center. As of 13 December 2026, JPL's
@@ -491,7 +591,26 @@ scipy, astropy, pandas, healpy and requests.
      `rubin_aggregate.py scr1` gives the scrambled control.
    - `src/val_rubin_gg.py` is the Gonggong test.
 
-   The `lsst` field radius in `search_pixel.py` is 1.75°.
+   The `lsst` field radius in `search_pixel.py` is 1.75°. `src/fink_probe.py`
+   checks a grid of points for any Rubin alerts.
+10. ZTF alerts:
+    - `src/ztf_targets.py` picks the pixels.
+    - `src/ztf_pull.py` downloads the ALeRCE alert objects and `src/ztf_exp.py`
+      the IRSA image list for each pixel.
+    - `src/ztf_prep.py` converts them to the NSC format.
+    - `src/run_ztf.sh` and `src/run_ztf_loop.sh` search them, with
+      `P9_AVAIL=0.40`. The scrambled control runs on the pixels listed in
+      `data/ztf_scramble_sample.txt` (a copy is in `results/`).
+    - `src/ztf_aggregate.py` gives the cuts and completeness;
+      `ztf_aggregate.py scr1` gives the scrambled control.
+    - `src/ztf_vet.py` vets tracks that pass, and `src/ztf_deepcheck.py`
+      checks one track night by night.
+    - `src/most_parse.py` and `src/ztf_calib.py` give the Quaoar and 2002 MS4
+      calibration.
+
+    `search_pixel.py` reads `P9_AVAIL`, the chance that a covered image deep
+    enough for the planet yields a detection (default 0.9). Its `ztf` field
+    radius is 0.485°.
 
 Data access goes through the Astro Data Lab query manager (anonymous). The TAP
 endpoint was saturated during this work.
@@ -514,3 +633,8 @@ endpoint was saturated during this work.
   statistics for 2026
 * JPL Small-Body Database query API (ssd-api.jpl.nasa.gov), queried
   13 December 2026
+* Brown & Batygin 2022, *A Search for Planet Nine Using the Zwicky Transient
+  Facility Public Archive*, AJ 163, 102
+* ALeRCE broker ZTF API (api.alerce.online/ztf/v1); Förster et al. 2021
+* IRSA ZTF image metadata (IBE) and Moving Object Search Tool (MOST)
+* Schlafly et al. 2018, DECaPS DR1

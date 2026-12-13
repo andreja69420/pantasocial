@@ -37,7 +37,7 @@ for k, t in T.head(NMAX).iterrows():
         P['band'] = P.fid.map(FID); P['Vest'] = P.magpsf - P.band.map(SOLAR_V)
         P['night'] = np.floor(P.mjd - 0.5).astype(int)
         nv = P.groupby('night').Vest.mean(); vsd = float(nv.std()); vmean = float(nv.mean())
-        neg = int((P.isdiffpos.astype(str).str.lower().isin(['f', '0', 'false'])).sum())
+        neg = int((P.isdiffpos.astype(str).str.strip().str.lower().isin(['f', '0', 'false', '-1', '-1.0'])).sum())   # ALeRCE stores -1
         rb = float(P.drb.median()) if 'drb' in P and P.drb.notna().any() else np.nan
     else:
         vsd = vmean = rb = np.nan; neg = -1

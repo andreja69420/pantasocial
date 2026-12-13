@@ -8,6 +8,13 @@ from matplotlib.collections import PolyCollection
 D = os.path.join(os.path.dirname(os.path.abspath(__file__)), '../data')
 out = sys.argv[1]; n_left = int(sys.argv[2]) if len(sys.argv) > 2 else 0
 P = pd.read_csv(f'{D}/pixel_summary.csv'); R = pd.read_csv(f'{D}/refpop/remaining.csv')
+P['frac'] = np.where(P.skipped, 0.0, P.frac)
+for f, col in (('rubin_pixel_summary.csv', 'p_rub'), ('ztf_pixel_summary.csv', 'p_ztf')):
+    if os.path.exists(f'{D}/{f}'):
+        Q = pd.read_csv(f'{D}/{f}')[['pix', col]]
+        P = P[['pix', 'frac']].merge(Q, on='pix', how='outer').fillna(0.0)
+        P['frac'] = 1 - (1 - P.frac) * (1 - P[col]); P = P[['pix', 'frac']]
+R['pix'] = hp.ang2pix(32, R.ra.values, R.dec.values, lonlat=True)
 
 def x_of(ra):            # RA increases to the left, 12h at centre
     return -np.radians((np.asarray(ra) % 360) - 180)
@@ -26,7 +33,7 @@ for p in P.itertuples():
     x = x_of(ra)
     if x.max() - x.min() > np.pi:                       # pixel straddles the map edge
         x = np.where(x > 0, x - 2 * np.pi, x) if np.mean(x) < 0 else np.where(x < 0, x + 2 * np.pi, x)
-    polys.append(np.c_[x, np.radians(dec)]); vals.append(0.0 if p.skipped else p.frac)
+    polys.append(np.c_[x, np.radians(dec)]); vals.append(p.frac)
 pc = PolyCollection(polys, array=np.array(vals), cmap=cmap, norm=norm, edgecolors='none', zorder=2)
 ax.add_collection(pc)
 
@@ -47,11 +54,11 @@ ax.text(float(np.atleast_1d(x_of(lra))[0]) + 0.12, float(np.radians(np.atleast_1
 cb = fig.colorbar(pc, ax=ax, orientation='horizontal', fraction=0.04, pad=0.07, aspect=45, ticks=[0, 0.2, 0.4, 0.6, 0.8, 1.0])
 cb.ax.set_xticklabels(['0%', '20%', '40%', '60%', '80%', '100%'], fontsize=8, color='#3a3a3a')
 cb.outline.set_visible(False)
-cb.set_label('Share of the pixel\'s remaining reference Planet Nines recovered by the search (injection test)', fontsize=8.5, color='#3a3a3a')
-n_rem = len(R); tested = P.tested.sum()
+cb.set_label('Share of the pixel\'s remaining reference Planet Nines recovered by at least one search (injection tests)', fontsize=8.5, color='#3a3a3a')
+n_rem = len(R); tested = R.pix.map(P.set_index('pix').frac).fillna(0).sum()
 fig.suptitle('Where this search looked for Planet Nine', x=0.06, ha='left', fontsize=13, fontweight='bold', color='#1a1a1a', y=1.02)
 fig.text(0.06, 0.985, f'Gray: the {n_rem:,} reference-population orbits not yet excluded by ZTF, DES and Pan-STARRS (Brown & Batygin 2021).  '
-         f'Blue: {len(P):,} searched HEALPix pixels.\nExpected catch {tested:,.0f} of {n_rem:,} = {tested / n_rem:.1%} of the remaining parameter space; '
+         f'Blue: {len(P):,} HEALPix pixels searched in DECam catalogs, Rubin alerts or ZTF alerts.\nExpected catch {tested:,.0f} of {n_rem:,} = {tested / n_rem:.1%} of the remaining parameter space; '
          + (f'no real moving object survived the cuts and vetting.' if n_left == 0 else f'{n_left} candidate track(s) left after vetting.'), fontsize=8.5, color='#3a3a3a', va='top')
 fig.savefig(out, bbox_inches='tight', facecolor='#ffffff')
 print('wrote', out)
