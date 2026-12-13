@@ -7,18 +7,43 @@ and about 110 au that nobody has catalogued yet.
 ## Status
 
 **No new object found so far.** The searches are still running. As of
-2026-12-13 21:30 UTC, ZTF has finished 44 of 179 bulge patches and DECam 4 of
-57 dense bulge patches. Every track so far has been rejected or is not
-credible; see `candidate_log.md` for each one and why.
+2026-12-13 23:40 UTC, ZTF has finished about 120 of 179 bulge patches and
+DECam 4 of 57 dense bulge patches. `candidate_log.md` lists every track that
+reached review and why it was rejected.
 
-- ZTF tracks are checked automatically. Any alert with a real/bogus score
-  (drb) under 0.5 rejects the track, and so does motion within a night faster
-  than 8″/h. A track is also rejected when ZTF imaged the path on many other
-  nights in the arc but saw nothing there (`auto_rejected.txt` in the scratch
-  run).
-- DECam tracks are checked by hand: is the brightness consistent across the
-  detections, are the image shapes real, and do other deep exposures that
-  cover the path show nothing?
+**The search recovered Quaoar on its own.** Quaoar (50000) is a known body
+about 43 au away. The ZTF search linked it in 2019, 2025 and 2026, with fit
+residuals of 0.1″ and its true inclination of 8.0°. The JPL check named it.
+This is the end-to-end test on a real distant object in the crowded bulge,
+and it passed.
+
+Quaoar also exposed two faults in the automatic vetting, now fixed:
+
+- ALeRCE's detection records carry no known-object name, so the "known" flag
+  could never fire. Each track that passes alert vetting now goes to the JPL
+  Small-Body Identification API (`src/jpl_known.py`).
+- ZTF sends no alerts at all from some crowded images. On Quaoar's other
+  nights, the images that missed it held no other alerts nearby either. The
+  missing-nights test now counts only images that produced at least one other
+  alert in the same CCD quadrant. With that rule Quaoar's p-value went from
+  0.001 to 0.08. The one object rejected earlier by this test (RA 257.47,
+  Dec −19.44) still fails at p ≈ 5×10⁻⁸. Tracks are auto-rejected only below
+  10⁻⁴ (`src/triage_ztf.py`).
+
+**DECam speed.** Some DECam windows in the bulge produce close to a million
+candidate clusters. That had stalled two patches for hours. Two fixes, both
+checked before use:
+
+1. Clusters are looked up by row position instead of searching the whole
+   window again for each one.
+2. A line screen runs before the orbit fit: a straight line in the shifted
+   frame, distance free within ±6%, 1.2″ tolerance (`screen_line` in
+   `src/tlink.py`).
+
+On the worst window, the screen passes 659 of 22,792 candidate sets and keeps
+every set that also survives the later distance and bound-orbit checks
+(`src/bench_lost.py`). It also keeps all 95 synthetic DECam windows (worst
+0.29″) and every Quaoar track (worst 0.47″) (`src/val_screen.py`).
 
 ## Where I'm looking, and why there
 
@@ -40,7 +65,7 @@ was observed on four or more nights. It left two gaps that this search targets:
 |---|---|---|---|
 | ZTF bulge | ALeRCE one-night alert objects, 2018–2026 | 179 nside-32 patches at Dec > −30°, near the ecliptic | V ≲ 19.5 |
 | DECam bulge | NSC DR2 one-night detections, 2013–2019 | 57 dense patches (>60,000 detections per square degree) | V ≲ 20–21.5 |
-| ZTF anticenter | ALeRCE alerts (downloading) | 404 patches at RA 50–135°, ecliptic latitude within 12°, galactic latitude within 25° | V ≲ 19.5 |
+| ZTF anticenter | ALeRCE alerts (downloaded and prepared; linking starts after the bulge) | 404 patches at RA 50–135°, ecliptic latitude within 12°, galactic latitude within 25° | V ≲ 19.5 |
 | DECam ecliptic, lighter fields | NSC DR2 | 124 patches already on disk | V ≲ 23 |
 
 ## Method
@@ -69,9 +94,12 @@ variables.
 **Vetting**
 
 - `src/ztf_vet_tno.py` fetches every alert's detections from ALeRCE. It rejects
-  a track if any detection has drb < 0.5 or if the detections within one night
-  move faster than 8″ per hour. It flags the track as known if ZTF tagged an
-  alert with a catalogued solar-system object.
+  a track if any detection has drb < 0.5, if the detections within one night
+  move faster than 8″ per hour, or if the brightness (converted to V) spans
+  more than 1.5 mag.
+- `src/triage_ztf.py` sends tracks that pass to `src/jpl_known.py` (JPL check
+  at the first and last alert). If the object isn't known, it runs the
+  missing-nights test.
 - `src/known_check.py` queries the JPL Small-Body Identification API at the
   track's epochs, from site I41 (ZTF) or W84 (DECam).
 - `src/vet_tracks.py` predicts the orbit at every other image of the survey
@@ -95,9 +123,8 @@ with many exposures, were thrown away as oversized clusters. The fix keeps them
 and fits at most 3 detections per night. The runs listed above use the fixed
 code.
 
-There is also an end-to-end check on a real object. Quaoar (V ≈ 18.8, 43 au)
-crossed six of the ZTF bulge patches in 2017–2026, and the ZTF search should
-recover it on its own.
+The end-to-end check on a real object passed: the ZTF search recovered Quaoar
+(V ≈ 18.9, 43 au) in three seasons (see Status).
 
 ## Credit
 

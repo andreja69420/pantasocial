@@ -18,7 +18,7 @@ import run_ztf_tno as R
 D = R.load().reset_index(drop=True)
 if SRC == 'ztf':
     import glob
-    EX = pd.concat([pd.read_csv(f) for f in glob.glob(f'{S}/data/ztf/pix?????_exp.csv')]).drop_duplicates('exposure')
+    EX = pd.concat([pd.read_csv(f) for f in glob.glob(f'{R.ZDIR}/pix?????_exp.csv')]).drop_duplicates('exposure')
     HALF, AV, MARG, BOX = 0.43, 0.40, 0.5, True
 else:
     EX = pd.read_csv(f'{S}/data/exposures_depth_all.csv')
@@ -32,6 +32,7 @@ OFF = {'g': 0.62, 'r': -0.19, 'i': -0.55, 'z': -0.65, 'Y': -0.7}
 tree = None
 from scipy.spatial import cKDTree
 U = ob.unit(D.ra.values, D.dec.values); tree = cKDTree(U)
+DO = np.argsort(D.mjd.values, kind='stable'); DM = D.mjd.values[DO]
 
 rows = []
 for t in T.itertuples():
@@ -49,6 +50,16 @@ for t in T.itertuples():
     E = E[E.depth95.values - (Vest + E['filter'].map(OFF).fillna(0).values) > MARG]
     track_nights = set(sub.night)
     other = E[~E.night.isin(track_nights)]
+    if SRC == 'ztf' and len(other):
+        # ZTF issues no alerts at all from some crowded quadrants; count an image only if it produced another
+        # one-night alert in the same quadrant (Quaoar, V=18.9, went unseen on 7 such alert-free nights in July 2026)
+        tid = set(ids); live = []
+        for e in other.itertuples():
+            a, b = np.searchsorted(DM, [e.mjd - 0.0005, e.mjd + 0.0005]); kk = DO[a:b]
+            box = (np.abs(((D.ra.values[kk] - e.ra + 180) % 360 - 180) * np.cos(np.radians(e.dec))) < HALF) & \
+                  (np.abs(D.dec.values[kk] - e.dec) < HALF)
+            live.append(any(i not in tid for i in D.id.values[kk][box]))
+        other = other[np.array(live, bool)]
     # detections near the prediction on the other covered nights
     hits = set()
     if len(other):

@@ -63,6 +63,7 @@ for t in T.itertuples():
         verdict = 'KNOWN: ' + ','.join(known)
     rows.append(dict(track=t.Index, center=t.center, ra=t.ra, dec=t.dec, mjd0=t.mjd0, nights=t.nights, r=t.r, a=t.a, e=t.e,
                      inc=t.inc, rms=t.rms, ndet_alert=len(D), drb_min=drb.min(), drb_med=drb.median(),
-                     intranight_rate=rate, vspread=spread, mag_med=pd.to_numeric(D.mag, errors='coerce').median(), verdict=verdict))
+                     intranight_rate=rate, vspread=spread, mag_med=pd.to_numeric(D.mag, errors='coerce').median(),
+                     v_med=float(vmag.median()), verdict=verdict))
     print(rows[-1], flush=True)
 pd.DataFrame(rows).to_csv(sys.argv[2], index=False)

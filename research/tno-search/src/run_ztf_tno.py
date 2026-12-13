@@ -12,6 +12,7 @@ W, STEP = float(os.environ.get('TNO_W', 60.0)), float(os.environ.get('TNO_STEP',
 STEP40 = float(os.environ.get('TNO_STEP40', 1.0))
 RMS_MAX = float(os.environ.get('TNO_RMS', 0.6)); MIN_N = int(os.environ.get('TNO_MINN', 4))
 DT_MIN = float(os.environ.get('TNO_DTMIN', 4.0))
+SCREEN = float(os.environ.get('TNO_SCREEN', 1.2))     # arcsec; 0 turns the line screen off
 TOL_POS = float(os.environ.get('TNO_TOLPOS', 25.0)); TOL_VEL = float(os.environ.get('TNO_TOLVEL', 300.0))
 DET = None
 NSC_PIX = [int(x) for x in os.environ.get('TNO_NSC_PIX', '').split(',') if x]
@@ -72,15 +73,23 @@ def run_center(c):
         for d in grid:
             for idx in tl.link_window(w, d, lam0, bet0, tref, min_nights=MIN_N, dt_min=DT_MIN, dt_max=W,
                                       tol_pos=TOL_POS, tol_vel=TOL_VEL):
-                key = tuple(sorted(w.id.values[idx]))
+                key = tuple(np.sort(idx).tolist())     # ids are unique, so row positions identify the cluster
                 seen.setdefault(key, []).append(d)
         kept = sorted(seen, key=len, reverse=True)
-        found = []
+        found = []; tried = set()
         for kk in kept:
             ds = seen[kk]; d0 = float(np.median(ds))
-            idx = np.where(w.id.isin(kk))[0]
+            idx = np.array(kk)
             idx = tl.prefit(w, idx, d0, lam0, bet0, MIN_N)
             if idx is None:
+                continue
+            # many clusters reduce to the same detections; the line screen removes most chance alignments before the
+            # slow orbit fit (synthetic DECam objects and Quaoar in ZTF stay below 0.5")
+            key = (tuple(tl.thin(w, idx).tolist()), round(d0, 1))
+            if key in tried:
+                continue
+            tried.add(key)
+            if SCREEN and tl.screen_line(w, idx, d0, lam0, bet0, MIN_N, tol=SCREEN) is None:
                 continue
             f = tl.fit_clip(w, idx, d0, RMS_MAX, MIN_N)
             if f is None:

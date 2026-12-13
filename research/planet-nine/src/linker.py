@@ -96,11 +96,13 @@ def link(det, d, ra0, dec0, tref, dt_min=10.0, dt_max=220.0, vmax=None,
     return out
 
 
-def fit_orbit(det, idx, d0):
-    """Full two-body fit to detections idx. Returns (rms arcsec, X, V, t_epoch, residuals)."""
+def fit_orbit(det, idx, d0, start=None, t0=None):
+    """Full two-body fit to detections idx. Returns (rms arcsec, X, V, t_epoch, residuals).
+    start, t0: start from a previous solution (state at epoch t0), e.g. while clipping outliers."""
     sub = det.iloc[idx]
     mjd = sub.mjd.values; E = earth_interp(mjd)
-    t0 = np.median(mjd)
+    if t0 is None:
+        t0 = np.median(mjd)
     hra, hdec, te = helio_shift(mjd, sub.ra.values, sub.dec.values, d0, E)
     u = ob.unit(hra, hdec)
     k = np.argsort(te)
@@ -119,7 +121,7 @@ def fit_orbit(det, idx, d0):
         dra = ((ra - sub.ra.values + 180) % 360 - 180) * cosd * 3600
         return np.r_[dra, (de - sub.dec.values) * 3600]
 
-    res = least_squares(model, np.r_[X0, v0], x_scale=np.r_[np.full(3, d0 * 1e-3), np.full(3, 0.05)],
+    res = least_squares(model, np.r_[X0, v0] if start is None else np.asarray(start, float), x_scale=np.r_[np.full(3, d0 * 1e-3), np.full(3, 0.05)],
                         method='lm', max_nfev=4000)
     r = res.fun
     rms = np.sqrt(np.mean(r**2))

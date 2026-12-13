@@ -176,16 +176,20 @@ def thin(det, idx, per_night=3):
     return np.array(sorted(keep))
 
 
-def fit_clip(det, idx, d0, rms_max, min_nights, max_iter=40):
-    """Orbit fit with iterative removal of the worst detection (one per night kept at most twice)."""
+def fit_clip(det, idx, d0, rms_max, min_nights, max_iter=40, warm=True):
+    """Orbit fit with iterative removal of the worst detection (one per night kept at most twice).
+    warm: refit from the previous solution after each removal, which needs far fewer evaluations."""
     idx = thin(det, np.array(idx))
+    start = ts = None
     for _ in range(max_iter):
         if len(np.unique(det.night.values[idx])) < min_nights:
             return None
         try:
-            rms, X, V, t0, r = lk.fit_orbit(det, idx, d0)
+            rms, X, V, t0, r = lk.fit_orbit(det, idx, d0, start=start, t0=ts)
         except Exception:
             return None
+        if warm:
+            start, ts = np.r_[X, V], t0
         n = len(idx)
         rr = np.hypot(r[:n], r[n:])
         if rms <= rms_max and rr.max() <= 3 * rms_max:
@@ -216,3 +220,29 @@ def prefit(det, idx, d, lam0, bet0, min_nights, tol=4.0):
     if len(np.unique(det.night.values[out])) < min_nights:
         return None
     return out
+
+
+def screen_line(det, idx, d0, lam0, bet0, min_nights, tol=1.2, span=0.06, step=0.005):
+    """Tighter cheap check between prefit and the orbit fit: straight line in the shifted frame with the distance free
+    within +-span of d0, clipping to tol arcsec. Returns the best max residual, or None if no distance keeps
+    min_nights nights. Over a 60-day window a real object at the right distance deviates from a line by well under 1"."""
+    idx = np.asarray(idx); sub = det.iloc[idx]; nights = sub.night.values
+    mjd, ra, dec = sub.mjd.values, sub.ra.values, sub.dec.values
+    best = None
+    for d in d0 * (1 + step * np.arange(-round(span / step), round(span / step) + 1)):
+        hra, hdec, te = lk.helio_shift(mjd, ra, dec, d)
+        x, y = tangent_ecl(hra, hdec, lam0, bet0)
+        t = (te - te.mean()) / YR
+        keep = np.ones(len(idx), bool)
+        while keep.sum() >= 3:
+            A = np.c_[np.ones(keep.sum()), t[keep]]
+            cx = np.linalg.lstsq(A, x[keep], rcond=None)[0]; cy = np.linalg.lstsq(A, y[keep], rcond=None)[0]
+            rr = np.hypot(x - (cx[0] + cx[1] * t), y - (cy[0] + cy[1] * t))
+            rk = np.where(keep, rr, -1)
+            if rk.max() <= tol:
+                break
+            keep[np.argmax(rk)] = False
+        if keep.sum() >= 3 and len(np.unique(nights[keep])) >= min_nights:
+            m = rr[keep].max()
+            best = m if best is None or m < best else best
+    return best
