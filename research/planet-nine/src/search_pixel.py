@@ -24,6 +24,7 @@ SINGLE_SEASON_NIGHTS, SINGLE_SEASON_RMS = 5, 0.3
 MAX_DET = int(os.environ.get('P9_MAX_DET', 80000))
 MAG_FLOOR = float(os.environ.get('P9_MAG_FLOOR', 20.5))
 VETO = float(os.environ.get('P9_VETO_ARCSEC', 2.0))     # must match the radius used for near_static in pixel_pull.py
+AVAIL = float(os.environ.get('P9_AVAIL', 0.9))     # chance a covered, deep-enough exposure yields a usable detection
 SCRAMBLE = int(os.environ.get('P9_SCRAMBLE', 0))   # >0: false-positive control, whole nights moved to other nights' epochs, no injections
 # linker settings (env overrides only for speed tests)
 VFAC = float(os.environ.get('P9_VFAC', 1.05)); DT_MAX = float(os.environ.get('P9_DT_MAX', 150))
@@ -90,7 +91,7 @@ def synth_detections(row, exp, rng, k, pix, p_keep):
     band = exp['filter'].str[0].values
     mag = V_now + np.array([SOLAR.get(b, 0.0) for b in band])
     depth = exp.depth.values
-    seen = (sep < exp.fov.values) & (rng.random(n) < 0.9) & (mag < depth - 0.3)
+    seen = (sep < exp.fov.values) & (rng.random(n) < AVAIL) & (mag < depth - 0.3)
     if not seen.any():
         return None
     # centroid noise ~0.6 FWHM/SNR per axis (SNR=5 at the 95% depth) plus a 0.02" floor
@@ -203,7 +204,7 @@ def main():
     exp = pd.read_csv(expfile)
     exp = exp[(exp.exptime >= 30) & (exp['filter'] != 'u')].copy()
     exp['depth'] = exp['depth95'].fillna(exp['filter'].str[0].map(FALLBACK_DEPTH).fillna(22.5))
-    exp['fov'] = exp.instrument.map({'c4d': 1.0, 'k4m': 0.28, 'ksb': 0.5, 'lsst': 1.75}).fillna(0.3)
+    exp['fov'] = exp.instrument.map({'c4d': 1.0, 'k4m': 0.28, 'ksb': 0.5, 'lsst': 1.75, 'ztf': 0.485}).fillna(0.3)
     near = np.degrees(np.arccos(np.clip(ob.unit(exp.ra.values, exp.dec.values) @ ob.unit(ra0, dec0), -1, 1))) < 4.0
     exp = exp[near].reset_index(drop=True)
     # synthetic population: remaining reference P9s inside this pixel (reuse with random rotations if few)
