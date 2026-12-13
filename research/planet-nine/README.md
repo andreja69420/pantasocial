@@ -2,8 +2,9 @@
 
 Work done on 2026-12-13 in a cloud container, using public archives only:
 NOIRLab Source Catalog DR2 (NSC), IRAS, AKARI, AllWISE, 2MASS, DES DR2, Gaia
-DR3, JPL Horizons, IMCCE SkyBoT, the Brown & Batygin (2021) Planet Nine
-reference population, and arXiv.
+DR3, JPL Horizons, the JPL Small-Body Database, IMCCE SkyBoT, the Fink
+broker's Rubin alert archive, the Brown & Batygin (2021) Planet Nine reference
+population, and arXiv.
 
 ## Bottom line
 
@@ -17,7 +18,8 @@ this search didn't either. Here is what can be said with high confidence:
    pixels. Injection tests show it would have caught 13.3% of the reference
    Planet Nines that earlier surveys left open. 32 tracks passed all the
    automated cuts. Every one fails independent checks that real distant
-   bodies pass (section 2).
+   bodies pass. The only one that fits a Planet Nine-like orbit has three
+   detections that a real body would not leave (section 2).
 3. **Planet Nine is not ruled out.** Together with ZTF, DES and Pan-STARRS,
    about 81% of the Brown & Batygin reference population is now excluded.
    Getting past 90% is not possible with public data today (section 4).
@@ -371,8 +373,16 @@ Three separate claims, with different confidence:
 
 Rubin Observatory's Legacy Survey of Space and Time images the southern sky
 every few nights, deeper than any single DECam exposure used here. It is
-expected to settle the question. Its data are not yet public in a form this
-search could use.
+expected to settle the question.
+- Its alerts have reached public brokers since February 2026. The Fink broker
+  holds 17.4 million of them from about 6,300 visits.
+- Fink's anonymous interface returns at most 100 objects per query, so a
+  moving-object search of the whole stream needs a registered bulk-transfer
+  account. I did not have one.
+- Rubin's own solar-system pipeline links moving objects and reports them to
+  the Minor Planet Center. As of 13 December 2026, JPL's Small-Body Database
+  lists no body brighter than Eris (H = −1.26). A Planet Nine of 5–10 Earth
+  masses would have H ≈ −5 to −7, so no catalogued object is a candidate.
 
 ## Reproducing
 
@@ -388,9 +398,10 @@ scipy, astropy, pandas, healpy and requests.
    persistent-source density per pixel.
 3. `src/search_pixel.py`: inject synthetic Planet Nines, link, fit orbits,
    report tracks. The runners are `src/run_list.sh`, `run_list3.sh`,
-   `run_list4.sh` and `run_v1.sh`. They claim pixels with lock directories, so
+   `run_list4.sh`, `run_v1.sh` and `run_v1b.sh`. They claim pixels with lock directories, so
    several can run at once. `P9_SCRAMBLE=1` runs the false-positive control
-   (`src/run_scramble.sh`, `src/count_scramble.py`).
+   (`src/run_scramble.sh` and `src/run_scramble_v1.sh` for the 2″ and 1″ data,
+   `src/count_scramble.py`, `src/vet_scramble_p9.py`).
 4. `src/aggregate.py`: uniform final cuts, completeness, and the surviving
    real tracks.
 5. `src/vet_new.py`: vetting. It calls `vet_summary.py` (photometry,
@@ -419,3 +430,7 @@ endpoint was saturated during this work.
   body identifier
 * arXiv:2606.00612, *The Mass, Orbit and Location of Planet Nine Derived from
   Classical Astrophysics*
+* Fink broker, Fink/LSST object API (api.lsst.fink-portal.org), alert
+  statistics for 2026
+* JPL Small-Body Database query API (ssd-api.jpl.nasa.gov), queried
+  13 December 2026
