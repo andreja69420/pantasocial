@@ -14,9 +14,9 @@ this search didn't either. Here is what can be said with high confidence:
    is not a planet.** Confidence: well above 90%. Details in section 1.
 2. **My own search of 5,271 deg² of DECam sky found no Planet Nine.** It used
    NOIRLab Source Catalog one-night detections from 2013–2019 in 1,570 HEALPix
-   pixels. Injection tests show it would have caught 13.0% of the reference
-   Planet Nines that earlier surveys left open. A handful of tracks passed the
-   automated orbit cuts. Every one fails independent checks that real distant
+   pixels. Injection tests show it would have caught 13.3% of the reference
+   Planet Nines that earlier surveys left open. 32 tracks passed all the
+   automated cuts. Every one fails independent checks that real distant
    bodies pass (section 2).
 3. **Planet Nine is not ruled out.** Together with ZTF, DES and Pan-STARRS,
    about 81% of the Brown & Batygin reference population is now excluded.
@@ -135,8 +135,13 @@ and crowded-field runs. Injections face the same limit.
    **Crowded fields.** In the 160 pixels with the densest persistent sources
    (above 230,000 per deg², mostly around the galactic bulge), a 2″ veto
    removes 20–60% of all positions. I downloaded these pixels again with a 1″
-   veto and searched them again (`src/run_v1.sh`). Where that run finished, its
+   veto and searched them again (`src/run_v1.sh`, then `src/run_v1b.sh` with
+   a 150,000-detection cap to save time). Where that run finished, its
    injections set the completeness. Real tracks from both runs were vetted.
+   Some pixels kept their 2″ result:
+   - 28 bulge pixels with more than 30 nights, which hold 171 remaining
+     planets. A 1″ run there takes 10–30 minutes per pixel.
+   - any pixel whose 1″ run ran out of memory or time.
 4. **Uniform final cuts, applied to real and synthetic tracks alike:**
    - at least 5 nights
    - orbit-fit RMS ≤ 0.30″
@@ -203,30 +208,33 @@ before. Every pixel was searched, or searched again, with the fixed code.
 
 | tier | sky | pixels | deg² | remaining Planet Nines inside | expected caught |
 |---|---|---|---|---|---|
-| 1 | densest remaining Planet Nines, ≥ 8 DECam nights | 150 | 504 | 2,268 | 684 (30%) |
-| 2 | all other sky with \|b\| > 8° and ≥ 8 nights | 1,047 | 3,515 | 5,305 | 1,880 (35%) |
+| 1 | densest remaining Planet Nines, ≥ 8 DECam nights | 150 | 504 | 2,268 | 723 (32%) |
+| 2 | all other sky with \|b\| > 8° and ≥ 8 nights | 1,047 | 3,515 | 5,305 | 1,887 (36%) |
 | 3 | 5–7 DECam nights | 296 | 994 | 2,262 | 110 (5%) |
-| 4 | galactic plane, \|b\| < 8°, ≥ 5 nights | 77 | 258 | 1,133 | 143 (13%) |
-| **all** | | **1,570** | **5,271** | **10,968 (50.5% of 21,740)** | **2,818 = 13.0% of the remaining population** |
+| 4 | galactic plane, \|b\| < 8°, ≥ 5 nights | 77 | 258 | 1,133 | 174 (15%) |
+| **all** | | **1,570** | **5,271** | **10,968 (50.5% of 21,740)** | **2,894 = 13.3% of the remaining population** |
 
-Sixteen pixels were too crowded to search even at a bright magnitude limit.
-They count as 0% caught.
+Ten pixels were too crowded to search even at a bright magnitude limit. They
+count as 0% caught. In the 131 crowded pixels re-searched with the 1″ veto,
+injected recovery rose from 3.4% to 13.5%.
 
 Completeness of injected Planet Nines by brightness:
 
 | V | 15–21 | 21–22 | 22–22.5 | 22.5–23 | 23–23.5 | > 23.5 |
 |---|---|---|---|---|---|---|
-| recovered | 17% | 41% | 36% | 16% | 8% | 0% |
+| recovered | 19% | 41% | 36% | 16% | 8% | 0% |
 
-By the number of nights a planet falls on a usable exposure: 48% for 5 or
-more nights, 63% for 7 or more, and 82% for 10 or more. Many of the brightest
+By the number of nights a planet falls on a usable exposure: 47% for 5 or
+more nights, 62% for 7 or more, and 80% for 10 or more. Many of the brightest
 reference planets sit in crowded fields near the galactic plane, which is why
 the brightest bin is low.
 
-**Surviving real tracks.** 96 real tracks passed the orbit cuts, and 10 of them
-also passed the point-source test. All 10 have exactly the minimum of five
-nights. Every one fails the Planet Nine-like orbit test, and 8 of the 10 fail
-at least one other test too:
+**Surviving real tracks.** 220 real tracks passed the orbit cuts, and 32 of
+them also passed the point-source test. All 32 have exactly the minimum of five
+nights, and every one fails at least one vetting test. 31 of the 32 fail the
+Planet Nine-like orbit test, and 28 fail two or more tests.
+
+Ten came from the 2″ search (three of these were found again at 1″):
 
 | pixel | RA, Dec (deg) | fitted distance | why it is not Planet Nine |
 |---|---|---|---|
@@ -243,6 +251,42 @@ at least one other test too:
 
 Seven of the ten lie in crowded fields within 2–9° of the galactic plane. Six of
 those are within 10.2° of the galactic centre.
+
+The other 22 were found only in the 1″ re-search. They sit in 8 crowded bulge
+pixels (8 tracks in pixel 9123, 4 each in 8605 and 9122), 1.8–13.9° from the
+galactic plane and within 19° of the galactic centre. Tests they fail:
+
+| test | tracks failing (of 22) |
+|---|---|
+| Planet Nine-like orbit | 21 |
+| same-night (≥ 2 single-exposure detections) | 19 |
+| bound orbit | 14 |
+| missing nights | 9 |
+| photometry | 5 |
+| known asteroid | 2 (2015 UU48 in pixel 9123, 2004 RK117 in pixel 9761) |
+
+20 of the 22 fail two or more tests. One of the two that fail only one test is
+the second track in pixel 7587 (277.77, −13.64). Its best Planet Nine-like orbit
+misses by 3.3″, and the free fit needs e ≈ 0.97.
+
+**The one track that fits a Planet Nine-like orbit.** Pixel 8605, RA 261.37,
+Dec −23.91 (l = 1.8°, b = +6.5°), 293 au, V ≈ 20.8. A bound orbit with a = 256 au,
+e = 0.48 and i = 37° fits its five detections to 0.25″. Its photometry is
+consistent, it matches no known body, and the missing-nights test does not
+exclude it (seen on 5 of 9 deep nights, P = 0.4). It is rejected because three
+of its five detections are single-exposure events:
+- 2013-03-09: it appears in one of six back-to-back 50 s r-band exposures taken
+  within 7 minutes. Each of the six reaches 1.5 mag fainter than the detection.
+- 2018-05-12 and 2019-04-30: it is a z-band detection close to the z limit,
+  with nothing in the same night's g, r and i exposures. Those would have shown
+  a body of solar colour with at least 0.6 mag to spare.
+
+The measured catalogue availability is 77% per exposure. With that, a real
+body would leave this pattern with probability below 10⁻⁶. Even if
+availability were as low as 60%, the probability would be about 10⁻⁴. The same five epochs also produced
+three other tracks within 0.3° in this pixel, all rejected. That is what chance
+alignments of one-off detections look like in a crowded field.
+
 The full verdicts are in `results/vet_master.csv`.
 
 **How many such tracks chance alone produces** (`src/count_scramble.py`). I
@@ -263,6 +307,8 @@ survivors above look like what chance alignments look like.
   states.
 - `vet_master.csv`: every vetting verdict.
 - `scramble_counts.csv`: the false-positive control.
+- `crowded_kept_2arcsec.csv`: crowded pixels whose 1″ re-search was too slow,
+  so they keep the 2″ result.
 - `coverage_map.png`: the sky map.
 
 ## 3. Other literature predictions checked
@@ -290,18 +336,20 @@ Three separate claims, with different confidence:
    (section 1).
 2. **None of the tracks my search turned up is Planet Nine.** Very high
    confidence:
-   - Each fails at least one test that real distant bodies pass. The tests
+   - All 32 fail at least one test that real distant bodies pass. The tests
      were checked on Eris, Gonggong, 2015 BP519, 2014 UZ224 and simulated
      Planet Nines.
-   - Most fail two or more.
+   - 28 of the 32 fail two or more.
+   - 31 fail the Planet Nine-like orbit test. The one that passes it has three
+     detections that a real body would leave with probability below 10⁻⁶.
    - The scrambled-time control shows that crowded fields produce such tracks
      by chance.
 3. **Planet Nine does not exist.** Not established, and public data cannot
    establish it today. Use the Brown & Batygin reference population as the map
    of where the planet could be:
    - ZTF, DES and Pan-STARRS already exclude 78.3% of it.
-   - This search catches an expected 13.0% of the remaining 21.7%, which is
-     another 2.8% of the whole population.
+   - This search catches an expected 13.3% of the remaining 21.7%, which is
+     another 2.9% of the whole population.
    - Together, about 81% of reference Planet Nines would have been detected by
      at least one of these searches. About 19% of the hypothesis is untested.
 
