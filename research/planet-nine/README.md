@@ -20,7 +20,9 @@ this search didn't either. Here is what can be said with high confidence:
    Planet Nines that earlier surveys left open. 32 tracks passed all the
    automated cuts. Every one fails independent checks that real distant
    bodies pass. The only one that fits a Planet Nine-like orbit has three
-   detections that a real body would not leave (section 2).
+   detections that a real body would not leave (section 2). Allowing 4-night
+   tracks, in the pixels where every such track could be ruled out, adds
+   1.5% more.
 3. **The 2026 Rubin alerts show no Planet Nine in the 893 deg² I could search.**
    I ran the same pipeline on alerts from the Rubin Observatory (section 4).
    It adds 0.5% of the remaining reference planets.
@@ -168,7 +170,9 @@ and crowded-field runs. Injections face the same limit.
 
    A 4-night minimum would raise completeness from 13.3% to 15.1%
    (`src/aggregate_n4.py`), but it leaves 13,076 real tracks in 723 pixels to
-   vet before the PSF test. I kept 5 nights.
+   vet before the PSF test. The main search keeps 5 nights. A later 4-night
+   extension counts only the pixels where every 4-night track could be ruled
+   out (**4-night extension**, below).
 5. **Vetting of every surviving real track.** Each test has been checked on
    real distant bodies (Eris, Gonggong, 2015 BP519, 2014 UZ224) or on
    simulated Planet Nines, so that it does not reject genuine ones.
@@ -327,6 +331,48 @@ So chance alignments in crowded fields fully account for the surviving tracks,
 including one that fits a Planet Nine-like orbit. The 1″ veto keeps more real
 detections, and with them more chance tracks.
 
+**4-night extension** (`src/vet_n4.py`, `src/vet_n4_p9.py`,
+`src/vet_n4_pix.py`, `src/n4_aggregate.py`). Requiring 4 nights instead of 5
+raises the injection completeness from 13.3% to 15.1%, but brings 12,856 real
+4-night tracks. A pixel takes the higher completeness only if every real
+4-night track in it is ruled out.
+- 138 pixels gain completeness and hold no 4-night track at all, so they
+  count at once.
+- In the 109 other pixels with something to gain, I downloaded the NSC
+  detections again and vetted tracks one at a time. A pixel stops at its first
+  track that survives both tests, since one such track already leaves it open.
+  - **Missing nights**, as in `vet_deep.py`, counting only nights whose
+    prediction stays inside the pixel. A track is rejected when a real body
+    would be seen on so few deep nights with P < 0.001. This rejected 292 of
+    the 670 tracks tested. In crowded fields an unrelated detection often sits
+    at the prediction, so the test is weak there.
+  - **Planet Nine-like orbit**, with the same limits as before. All 94
+    simulated reference Planet Nines placed on real 4-night epochs pass it.
+    340 tracks failed it.
+  - 71 pixels were cleared. 38 stopped at a track that passes both tests.
+- **Pan-STARRS1 precovery of those 38 tracks** (`src/ps1_check.py`,
+  `src/ps1_refit.py`, `src/ps1_expect.py`). PS1 imaged all sky north of
+  Dec −30° many times in 2010–2014. For each track I downloaded every PS1
+  object with at most 3 detections along the predicted 2010–2014 path. I then
+  asked whether any lie on the orbit at their own mean epoch, and whether they
+  can share one orbit with the DECam detections.
+  - Calibration on Sedna (V 21.0, r ≈ 20.7 in 2010–2014; `src/ps1_known.py`):
+    PS1 objects within 2″ of the JPL ephemeris fall on 30 nights.
+  - Scaled to each track's brightness, assuming solar colours, and to the
+    share of epochs it predicts to within 20″, a real body would appear on
+    9–34 nights for 25 of the tracks. None shows more than one night that fits
+    one orbit with its DECam detections. A path shifted 30″ off does as well.
+    These 25 are rejected, which also clears the two pixels where they were the
+    last open track.
+  - 13 stay open. For 3, PS1 should show only 3–8 nights (r 21.4–22.3). 5 are
+    too faint or too poorly predicted for PS1, and 5 lie south of Dec −30°.
+    Nothing marks them out from the chance tracks that crowded fields produce
+    in large numbers. Their pixels do not count toward completeness.
+  - ZTF cannot test them: most bulge images reach only about V 19.5
+    (`src/dec_ztf_check.py`).
+- **What it adds.** 323 of the 21,740 remaining reference planets (1.48%),
+  from 211 pixels.
+
 **Result files** (`results/`):
 - `pixel_summary.csv`: per pixel, the injected and recovered planets, the
   remaining reference planets, and the veto used.
@@ -354,6 +400,15 @@ detections, and with them more chance tracks.
   a Planet Nine-like orbit.
 - `ztf_calibration.csv`: ZTF alert rates for Quaoar and 2002 MS4 against how
   far each image's limit lies below the body's brightness.
+- `pixel_summary_n4.csv`: the same as `pixel_summary.csv` for a 4-night
+  minimum. `pixel_summary_dec.csv` is the DECam completeness per pixel after
+  the 4-night extension.
+- `vet_n4_pixels.csv`, `vet_n4_tracks.csv`: the 4-night extension's verdict
+  per pixel and per tested track. `n4_ps1_resolved.csv` lists the pixels
+  cleared by the Pan-STARRS1 check.
+- `n4_stop_ps1.csv`, `n4_stop_refit.csv`, `n4_stop_ps1_verdict.csv`: the
+  Pan-STARRS1 precovery check of the 38 tracks that survived, and
+  `ps1_sedna.csv` its calibration on Sedna.
 - `coverage_map.png`: the sky map. It shades each pixel by the share of its
   remaining reference planets that at least one search (DECam, Rubin or ZTF)
   would have recovered.
@@ -392,13 +447,18 @@ Three separate claims, with different confidence:
    - The scrambled-time control shows that crowded fields produce such tracks
      by chance: more of them than the real search found. 6% of these chance
      tracks also fit a Planet Nine-like orbit.
+   - The 4-night extension leaves 13 Planet Nine-like 4-night tracks that
+     Pan-STARRS1 could not test: too faint, too poorly predicted, or too far
+     south. Their pixels are not counted as searched, and nothing marks them
+     out from chance tracks.
 3. **Planet Nine does not exist.** Not established, and public data cannot
    establish it today. Use the Brown & Batygin reference population as the map
    of where the planet could be:
    - ZTF, DES and Pan-STARRS already exclude 78.3% of it.
    - This search catches an expected 13.3% of the remaining 21.7%, which is
-     another 2.9% of the whole population. The Rubin alert search adds 0.5%
-     and the ZTF alert search 2.9%, for 16.7% of the remaining planets in all.
+     another 2.9% of the whole population. The 4-night extension adds 1.5%,
+     the Rubin alert search 0.5% and the ZTF alert search 2.9%, for 18.2% of
+     the remaining planets in all.
    - Together, about 82% of reference Planet Nines would have been detected by
      at least one of these searches. About 18% of the hypothesis is untested.
 
@@ -611,6 +671,20 @@ scipy, astropy, pandas, healpy and requests.
     `search_pixel.py` reads `P9_AVAIL`, the chance that a covered image deep
     enough for the planet yields a detection (default 0.9). Its `ztf` field
     radius is 0.485°.
+11. 4-night extension:
+    - `src/aggregate_n4.py` gives the 4-night completeness and tracks.
+    - `src/pixel_pull.py` downloads the NSC detections again for the pixels in
+      question.
+    - `src/run_vet_n4.sh` runs `src/vet_n4_pix.py`, which combines
+      `src/vet_n4.py` (missing nights) and `src/vet_n4_p9.py` (Planet Nine-like
+      orbit). `vet_n4_p9.py --validate` tests the orbit check on simulated
+      Planet Nines.
+    - `src/ps1_check.py`, `src/ps1_refit.py` and `src/ps1_expect.py` run the
+      Pan-STARRS1 precovery check, calibrated with `src/ps1_known.py` on a
+      JPL Horizons ephemeris of Sedna.
+    - `src/dec_ztf_check.py` is the ZTF check.
+    - `src/n4_aggregate.py` gives the gain and writes `pixel_summary_dec.csv`,
+      which `src/make_figure.py` uses for the map.
 
 Data access goes through the Astro Data Lab query manager (anonymous). The TAP
 endpoint was saturated during this work.
@@ -638,3 +712,6 @@ endpoint was saturated during this work.
 * ALeRCE broker ZTF API (api.alerce.online/ztf/v1); Förster et al. 2021
 * IRSA ZTF image metadata (IBE) and Moving Object Search Tool (MOST)
 * Schlafly et al. 2018, DECaPS DR1
+* Pan-STARRS1 DR2 through the MAST catalog API (catalogs.mast.stsci.edu);
+  Chambers et al. 2016, Flewelling et al. 2020
+* JPL Horizons API (ssd.jpl.nasa.gov), ephemeris of (90377) Sedna
