@@ -7,6 +7,7 @@ from tap import tap
 tg, out, a, b, nthr = sys.argv[1], sys.argv[2], int(sys.argv[3]), int(sys.argv[4]), int(sys.argv[5])
 os.makedirs(out, exist_ok=True)
 pix = pd.read_csv(tg).pix.values[a:b]
+VETO = float(os.environ.get('P9_VETO_ARCSEC', 2.0))
 cols = 'id,ra,dec,mjd,deltamjd,ndet,gmag,rmag,imag,zmag,ymag,class_star,fwhm,flags,asemi,bsemi'
 def children(p):
     pn = hp.ring2nest(32, int(p))
@@ -17,7 +18,7 @@ def job(p):
     t0 = time.time()
     ch = ','.join(map(str, children(p)))
     scols = ','.join('s.' + c for c in cols.split(','))
-    txt = tap(f"SELECT {scols}, EXISTS(SELECT 1 FROM nsc_dr2.object l WHERE q3c_join(s.ra, s.dec, l.ra, l.dec, 0.000556) AND l.deltamjd >= 1) AS near_static FROM nsc_dr2.object s WHERE s.ring256 IN ({ch}) AND s.deltamjd < 1.0", timeout=1800)
+    txt = tap(f"SELECT {scols}, EXISTS(SELECT 1 FROM nsc_dr2.object l WHERE q3c_join(s.ra, s.dec, l.ra, l.dec, {VETO / 3600:.7f}) AND l.deltamjd >= 1) AS near_static FROM nsc_dr2.object s WHERE s.ring256 IN ({ch}) AND s.deltamjd < 1.0", timeout=1800)
     with gzip.open(fn + '.tmp', 'wt') as f: f.write(txt)
     os.rename(fn + '.tmp', fn)
     return p, txt.count('\n') - 1, time.time() - t0

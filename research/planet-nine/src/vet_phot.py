@@ -1,8 +1,8 @@
 """Photometric vetting of surviving real tracks: a planet seen in reflected sunlight keeps the same magnitude in a
 given band from night to night (distance changes are negligible) and has roughly solar colours. For every pair of
 same-band detections, |dm| must be <= 3 sigma + 0.5 (sigma from S/N relative to the exposure's 95% depth; 0.5 covers NSC
-calibration scatter and phase effects: the known TNOs 2015 BP519 and 2014 UZ224 pass). Multi-band objects (ndet > 1 on
-one night) must have colours within 0.8 mag (+3 sigma) of solar.
+calibration scatter and phase effects: the known TNOs 2015 BP519 and 2014 UZ224 pass). Detections in different bands within
+10 days must have colours within 0.8 mag (+3 sigma) of solar.
 usage: vet_phot.py final_real_tracks.csv"""
 import sys, os, itertools
 import numpy as np, pandas as pd
@@ -27,11 +27,12 @@ for k, t in T.iterrows():
             lim = 3 * np.hypot(a.sig, c.sig) + 0.5; npairs += 1
             if abs(a.mag - c.mag) > lim:
                 bad.append(f'{b}: {a.mag:.2f} vs {c.mag:.2f} (allowed {lim:.2f})')
-    for _, g in r.groupby(r.mjd.round(4)):            # colours from multi-band detections on one night
-        if len(g) > 1:
-            v = g.mag.values - g.band.map(SOLAR).values
-            if v.max() - v.min() > 0.8 + 3 * np.hypot(*np.sort(g.sig.values)[-2:]):
-                ncol += 1; bad.append('non-solar colours ' + ' '.join(f'{b}={m:.2f}' for b, m in zip(g.band, g.mag)))
+    # colours: detections in different bands within 10 days (a distant planet's brightness cannot change meanwhile)
+    for (_, a), (_, c) in itertools.combinations(r.iterrows(), 2):
+        if a.band != c.band and abs(a.mjd - c.mjd) < 10:
+            dv = abs((a.mag - SOLAR[a.band]) - (c.mag - SOLAR[c.band]))
+            if dv > 0.8 + 3 * np.hypot(a.sig, c.sig):
+                ncol += 1; bad.append(f'non-solar colour {a.band}={a.mag:.2f} vs {c.band}={c.mag:.2f} ({abs(a.mjd - c.mjd):.1f} d apart)')
     out.append(dict(row=k, pix=t.pix, ra=round(t.ra, 4), dec=round(t.dec, 4), n_bad=len(bad), verdict='REJECT' if ncol or (len(bad) - ncol) > 0.25 * max(npairs, 1) else 'consistent', why='; '.join(bad[:4])))
 res = pd.DataFrame(out); print(res.to_string(index=False))
 res.to_csv(f'{D}/vet_phot.csv', index=False)

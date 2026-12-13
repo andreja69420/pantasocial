@@ -1,6 +1,6 @@
 #!/bin/bash
 # Re-queue pixels searched with an older injection model (no _v3 marker) that are not running now.
-D=/tmp/claude-0/s/059102681848/scratchpad/data/pix
+cd "$(dirname "$0")"; D=../data/pix
 running=$(ps -eo args | grep "search_pixel.py /" | grep -v grep | grep -o "pix[0-9]\{5\}" | sort -u)
 n=0
 for t in $D/pix*_tracks.csv; do

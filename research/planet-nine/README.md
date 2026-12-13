@@ -135,8 +135,14 @@ persistent source.
      detections are single-exposure events. The real TNOs trip this flag on
      2 of 46 detections, so a real 5-night track is rejected with probability
      below 2%.
+   - **Bound-orbit test** (`src/vet_orbit.py`). Planet Nine is bound, so some
+     bound orbit must fit within 0.30″.
+   - **Known-body match** with IMCCE SkyBoT (`src/vet_skybot.py`). This was
+     checked on Eris first: it is returned 0.07″ from its predicted position.
    - **Forced photometry on Legacy Survey DR10 single-exposure images**
      (`src/vet.py`), where DR10 holds the exposures involved.
+
+   `src/vet_summary.py` runs the first three tests and merges their verdicts.
 
 **End-to-end checks on real bodies** (`src/validate_blind.py`). I ran the same
 linker and fitter blind on NSC data around the 2013–2019 paths of two known

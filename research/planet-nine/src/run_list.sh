@@ -1,8 +1,7 @@
 #!/bin/bash
 # Parallel-safe runner: walks target lists in priority order, claims a pixel with an atomic mkdir lock.
 # usage: run_list.sh pull_log_to_wait_for
-D=/tmp/claude-0/s/059102681848/scratchpad/data/pix
-cd /tmp/claude-0/s/059102681848/scratchpad/p9
+cd "$(dirname "$0")"; D=../data/pix
 while true; do
   did=0
   for p in $(tail -q -n +2 ../data/target_pixels.csv ../data/target_pixels2.csv | cut -d, -f1); do

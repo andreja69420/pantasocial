@@ -1,6 +1,5 @@
 #!/bin/bash
 # Image-level vetting of every real track that survives the final cuts (4 in parallel).
-cd /tmp/claude-0/s/059102681848/scratchpad/p9
 F=../data/final_real_tracks.csv
 n=$(($(wc -l < $F) - 1)); mkdir -p ../data/vetlogs
 for k in $(seq 0 $((n - 1))); do
