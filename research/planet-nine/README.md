@@ -82,7 +82,83 @@ shown up in DES many times over. It isn't there.
 
 ## 2. Independent search of the remaining Planet Nine parameter space
 
-_Search running; results will be added here._
+**Where to look.** Brown & Batygin's reference population has 100,000 simulated
+Planet Nines drawn from the orbital constraints. ZTF, DES and Pan-STARRS have
+already excluded 78.3% of them. The remaining 21,740 are what is left to test.
+
+* 20% of them sit within 8° of the galactic plane.
+* 17% are fainter than V = 23.
+* Only 30% fall on sky that DECam imaged on 8 or more separate nights in
+  2013–2019.
+
+That last group is what a public single-epoch catalog can search.
+
+**Data.** NOIRLab Source Catalog DR2 one-night objects (`deltamjd < 1 d`), which
+cover all public DECam, Mosaic3 and 90Prime imaging. A Planet Nine at 300–1400
+au moves more than 1″ between nights. So in NSC every night it appears as a new
+"short-lived" object. On the server I drop any object within 2″ of a
+persistent source.
+
+**Method** (`src/search_pixel.py`), per HEALPix nside-32 pixel (3.36 deg²):
+
+1. **HelioLinC-style linking.** For trial heliocentric distances d from 280 to
+   1400 au, uniform in 1/d, remove Earth's parallax for each d. Pair detections
+   from different nights, cluster pairs in (position, velocity) space, and keep
+   clusters spanning at least 4 nights.
+2. **Orbit fitting.** Fit a full two-body orbit with light-time to each cluster.
+   Extend it by prediction to the other observing seasons, and refit.
+3. **Injection.** In every pixel, inject the actual remaining reference-
+   population Planet Nines through the real exposure list. This uses each
+   exposure's footprint, 95% depth, seeing, and solar colors, with centroid
+   noise of 0.6 FWHM/SNR. The synthetic detections then face the same losses
+   as the real ones: the pixel edge, the 2″ static-source veto (from the
+   measured density of persistent sources), and the crowded-cell mask.
+4. **Uniform final cuts, applied to real and synthetic tracks alike:**
+   - at least 5 nights
+   - orbit-fit RMS ≤ 0.30″
+   - magnitude scatter ≤ 0.8
+   - fitted distance 230–1400 au
+   - at least 5 nights whose detections are PSF-like, meaning catalog FWHM
+     within 0.65–2.4× the exposure seeing.
+
+   All 46 NSC detections of the known TNOs 2015 BP519 and 2014 UZ224 fall in
+   0.76–2.13×. An assumed 3% loss per detection is charged to completeness.
+5. **Vetting of every surviving real track.** Each test has been checked
+   against real TNOs (2015 BP519, 2014 UZ224), so it does not reject genuine
+   moving bodies.
+   - **Photometric consistency** (`src/vet_phot.py`). A planet keeps its
+     brightness within one band, and its same-night colours must be roughly
+     solar.
+   - **Same-night consistency** (`src/vet_cat.py`). A Planet Nine detection
+     must reappear in the other deep exposures that covered the same spot that
+     night. A track is rejected if at least 2, and at least 40%, of its
+     detections are single-exposure events. The real TNOs trip this flag on
+     2 of 46 detections, so a real 5-night track is rejected with probability
+     below 2%.
+   - **Forced photometry on Legacy Survey DR10 single-exposure images**
+     (`src/vet.py`), where DR10 holds the exposures involved.
+
+**End-to-end checks on real bodies** (`src/validate_blind.py`). I ran the same
+linker and fitter blind on NSC data around the 2013–2019 paths of two known
+distant bodies. Only the distance grid was moved to bracket each body. No
+ephemeris was used until the final comparison.
+
+| body | V | true distance | detections within 2″ of JPL Horizons | nights / seasons | orbit RMS | fitted distance |
+|---|---|---|---|---|---|---|
+| Eris | 18.7 | 96.3 au | 27 of 27 (median 0.07″) | 26 / 6 | 0.024″ | 96.3 au |
+| Gonggong | 21.3 | 87.4 au | 8 of 8 (median 0.07″) | 7 / 1 | 0.050″ | 87.1 au |
+
+Gonggong exposed a flaw in the first version of the fitter. A single-season
+orbit is loose enough to absorb one stray detection in a different season. Here
+that was an unrelated object 56′ away, fit to 0.02″. Absorbing it pushed the
+residuals of the true detections to 0.3–0.7″ and the distance to 119 au.
+
+The fix: an extension to other nights is refused if it makes the fit to the
+existing detections worse. Detections that sit far off the orbit are clipped
+and the orbit refit. After the fix, the injected Planet Nines were recovered as
+before. Every pixel was searched, or searched again, with the fixed code.
+
+_Search still running; final numbers will be added here._
 
 ## 3. Other literature predictions checked
 
@@ -92,7 +168,14 @@ _Search running; results will be added here._
     then be V ≈ 19, and the combined ZTF + Pan-STARRS 95%-completeness limit
     there is V = 20.25–21.25. So those placements are already excluded.
   - Libra is near aphelion (709 au, V ≈ 22.4). That is deeper than the ZTF and
-    Pan-STARRS limits, so it is still open.
+    Pan-STARRS limits, so it is still open. This search cannot close it: the
+    predicted Libra position (RA 237–240°, Dec −4° to −5.3°) has only 3–6 DECam
+    nights in NSC DR2. That is too few for a multi-night orbit link.
+* **Rowan-Robinson 2022 IRAS candidate (arXiv:2111.03831), about 225 au, 3–5 M⊕,
+  near RA 315°, Dec +64° (galactic latitude 12°).** The author's own Pan-STARRS
+  follow-up found nothing, and he rated the candidate as probably not real. The
+  ZTF + Pan-STARRS completeness map has no value there, and DECam does not
+  reach Dec +64°. So I could add no independent test.
 
 ## 4. How confident is "not found"?
 

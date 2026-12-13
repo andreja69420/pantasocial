@@ -10,17 +10,21 @@ the linker is run on the combined list. A synthetic body counts as recovered
 when one accepted track contains >= 4 of its detections and no more than one
 real detection.
 """
-import sys, os, time, warnings
+import sys, os, time, warnings, signal
 warnings.filterwarnings("ignore")
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import numpy as np, pandas as pd, healpy as hp
 np.seterr(all="ignore")
 from multiprocessing import Pool
 from astropy.time import Time
-import orbit as ob, linker as lk
+import orbit as ob, linker as lk, static_density as sd
 
 MIN_NIGHTS, MIN_SEASONS, RMS_MAX = 4, 2, 0.45
 SINGLE_SEASON_NIGHTS, SINGLE_SEASON_RMS = 5, 0.3
+MAX_DET = 80000
+# linker settings (env overrides only for speed tests)
+VFAC = float(os.environ.get('P9_VFAC', 1.05)); DT_MAX = float(os.environ.get('P9_DT_MAX', 150))
+DSTEP = float(os.environ.get('P9_DSTEP', 5e-5)); DMIN = float(os.environ.get('P9_DMIN', 280))
 SOLAR = {'g': 0.27, 'r': -0.17, 'i': -0.27, 'z': -0.30, 'Y': -0.32, 'y': -0.32}   # band - V for solar colours
 FALLBACK_DEPTH = {'g': 23.6, 'r': 23.4, 'i': 22.9, 'z': 22.3, 'Y': 21.0, 'y': 21.0, 'VR': 23.8}
 
@@ -67,7 +71,7 @@ def elements_to_state(row, t_epoch_mjd=58270.5):
     return Q @ (R @ rp) + sun, Q @ (R @ vp)
 
 
-def synth_detections(row, exp, rng, k):
+def synth_detections(row, exp, rng, k, pix, p_keep):
     X, V = elements_to_state(row)
     t = Time(exp.mjd.values, format='mjd')
     E = lk.earth_interp(exp.mjd.values)
@@ -86,18 +90,26 @@ def synth_detections(row, exp, rng, k):
     seen = (sep < exp.fov.values) & (rng.random(n) < 0.9) & (mag < depth - 0.3)
     if not seen.any():
         return None
-    s = pd.DataFrame({'mjd': exp.mjd.values[seen], 'ra': ra[seen] + rng.normal(0, 0.06, seen.sum()) / 3600 / np.cos(np.radians(de[seen])),
-                      'dec': de[seen] + rng.normal(0, 0.06, seen.sum()) / 3600, 'mag': mag[seen]})
+    # centroid noise ~0.6 FWHM/SNR per axis (SNR=5 at the 95% depth) plus a 0.02" floor
+    fw = exp['fwhm'].fillna(1.1).values[seen] if 'fwhm' in exp else np.full(seen.sum(), 1.1)
+    sig = np.hypot(0.02, 0.6 * fw / (5 * 10 ** (0.4 * (depth[seen] - mag[seen]))))
+    s = pd.DataFrame({'mjd': exp.mjd.values[seen], 'ra': ra[seen] + rng.normal(0, 1, seen.sum()) * sig / 3600 / np.cos(np.radians(de[seen])),
+                      'dec': de[seen] + rng.normal(0, 1, seen.sum()) * sig / 3600, 'mag': mag[seen]})
     s['night'] = np.floor(s.mjd - 0.5).astype(int)
     s = s.sort_values('mag').groupby('night').first().reset_index()     # one merged NSC object per night
+    # real data: only objects inside this pixel, minus those within 2" of a static source (near_static veto)
+    s = s[(hp.ang2pix(32, s.ra.values, s.dec.values, lonlat=True) == pix) & (rng.random(len(s)) < p_keep)].reset_index(drop=True)
+    if not len(s):
+        return None
     s['id'] = [f'syn{k}_{j}' for j in range(len(s))]
     s['src'] = k
     return s[['id', 'mjd', 'ra', 'dec', 'mag', 'night', 'src']]
 
 
-def run_linker(det, ra0, dec0, dmin=230.0, dmax=1400.0):
+def run_linker(det, ra0, dec0, dmin=None, dmax=1400.0):
+    dmin = dmin or DMIN
     tref = float(np.median(det.mjd))
-    grid = 1.0 / np.arange(1 / dmin, 1 / dmax, -3.5e-5)
+    grid = 1.0 / np.arange(1 / dmin, 1 / dmax, -DSTEP)
     global _det
     _det = det
     with Pool(4, initializer=_init, initargs=(det, ra0, dec0, tref)) as p:
@@ -114,6 +126,7 @@ def run_linker(det, ra0, dec0, dmin=230.0, dmax=1400.0):
 
 
 def _init(det, ra0, dec0, tref):
+    signal.signal(signal.SIGTERM, signal.SIG_DFL)
     global G, NIGHT_MJD
     G = (det, ra0, dec0, tref)
     NIGHT_MJD = det.groupby('night').mjd.median()
@@ -121,7 +134,25 @@ def _init(det, ra0, dec0, tref):
 
 def _work(d):
     det, ra0, dec0, tref = G
-    return d, [tuple(c) for c in lk.link(det, d, ra0, dec0, tref, min_nights=MIN_NIGHTS)]
+    return d, [tuple(c) for c in lk.link(det, d, ra0, dec0, tref, dt_max=DT_MAX, vmax=VFAC * np.sqrt(2) * 360 / d**1.5 * 3600, min_nights=MIN_NIGHTS)]
+
+
+def _clip(det, idx, rms, X, V, t, r):
+    """Drop detections far off the orbit (chance background objects picked up by linking or extension), refit."""
+    for _ in range(3):
+        n = len(idx)
+        if n <= 5:
+            break
+        res = np.hypot(r[:n], r[n:])
+        j = int(np.argmax(res))
+        if res[j] <= max(1.0, 4 * np.median(res)):
+            break
+        idx2 = np.delete(idx, j)
+        rms2, X2, V2, t2, r2 = lk.fit_orbit(det, idx2, float(np.linalg.norm(X)))
+        if not np.isfinite(rms2):
+            break
+        idx, rms, X, V, t, r = idx2, rms2, X2, V2, t2, r2
+    return idx, rms, X, V, t, r
 
 
 def _fit(item):
@@ -130,16 +161,22 @@ def _fit(item):
     idx = np.array(c)
     try:
         rms, X, V, t, r = lk.fit_orbit(det, idx, d)
+        idx, rms, X, V, t, r = _clip(det, idx, rms, X, V, t, r)
         if not np.isfinite(rms) or rms > 1.0:
             return None
-        for rad in (12.0, 12.0):          # attach detections from other seasons, refit
+        for rad in (12.0, 12.0, 3.0):     # attach detections from other seasons, refit, clip outliers
             idx2 = lk.extend(det, idx, X, V, t, radius=rad, night_mjd=NIGHT_MJD)
             if len(idx2) == len(idx):
-                break
+                continue
             rms2, X2, V2, t2, r2 = lk.fit_orbit(det, idx2, float(np.linalg.norm(X)))
-            if not np.isfinite(rms2) or rms2 > RMS_MAX:
-                break
-            idx, rms, X, V, t = idx2, rms2, X2, V2, t2
+            if not np.isfinite(rms2):
+                continue
+            idx2, rms2, X2, V2, t2, r2 = _clip(det, idx2, rms2, X2, V2, t2, r2)
+            # a stray detection in another season can be absorbed by a loose single-season orbit, but only by
+            # distorting the fit to the existing detections: refuse extensions that degrade the fit
+            if rms2 > min(RMS_MAX, max(1.5 * rms, rms + 0.1)):
+                continue
+            idx, rms, X, V, t, r = idx2, rms2, X2, V2, t2, r2
     except Exception:
         return None
     sub = det.iloc[idx]
@@ -153,6 +190,7 @@ def _fit(item):
 
 
 def main():
+    signal.signal(signal.SIGTERM, lambda *_: sys.exit(1))     # let Pool's context manager reap workers on timeout
     pixfile, expfile = sys.argv[1], sys.argv[2]
     ninj = int(sys.argv[3]) if len(sys.argv) > 3 else 40
     pix = int(os.path.basename(pixfile)[3:8])
@@ -169,14 +207,40 @@ def main():
     ref = pd.read_csv(os.path.join(os.path.dirname(os.path.abspath(__file__)), '../data/refpop/remaining.csv'))
     ref['pix'] = hp.ang2pix(32, ref.ra.values, ref.dec.values, lonlat=True)
     cand = ref[ref.pix == pix]
+    mag_lim = float(np.clip(np.percentile(cand.V, 95) + 0.6, 21.5, 24.0)) if len(cand) >= 5 else 24.0
+    det = det[det.mag < mag_lim].reset_index(drop=True)
+    if len(det) > MAX_DET:
+        # crowded field: brighter cut keeps linking tractable; injections below use the same cut, so completeness stays honest
+        mag_lim = float(np.sort(det.mag.values)[MAX_DET - 1])
+        det = det[det.mag < mag_lim].reset_index(drop=True)
+    exp['depth'] = np.minimum(exp['depth'], mag_lim)
+    out = os.path.splitext(os.path.splitext(pixfile)[0])[0]
+    if mag_lim < 20.5:
+        pd.DataFrame(columns=['pix', 'n', 'nights', 'seasons', 'rms', 'r', 'nsyn', 'nreal', 'src']).to_csv(out + '_tracks.csv', index=False)
+        pd.DataFrame({'k': [], 'V': [], 'R': [], 'nights_visible': []}).to_csv(out + '_inject.csv', index=False)
+        open(out + '_SKIPPED', 'w').write(f'crowded: mag_lim {mag_lim:.2f}\n')
+        open(out + '_v3', 'w').write('skipped\n')
+        print(f'pix {pix}: SKIPPED crowded (mag_lim would be {mag_lim:.2f})', flush=True)
+        return
+    dens = sd.density(os.path.dirname(os.path.abspath(pixfile)), pix)
+    p_keep = float(np.exp(-dens * np.pi * (2.0 / 3600) ** 2))
     rng = np.random.default_rng(pix)
     syn, used = [], []
     for k, (_, row) in enumerate(cand.sample(min(ninj, len(cand)), random_state=pix).iterrows()):
-        s = synth_detections(row, exp, rng, k)
+        s = synth_detections(row, exp, rng, k, pix, p_keep)
         used.append((k, row.V, row.R, 0 if s is None else s.night.nunique()))
         if s is not None:
             syn.append(s)
     all_det = pd.concat([det] + syn, ignore_index=True)
+    # mask 1-arcmin cells where real one-night detections pile up (bright-star halos, ghosts): they carry most
+    # chance pairs. Synthetic detections there are dropped too, so the lost area is charged to completeness.
+    x, y = lk.tangent(all_det.ra.values, all_det.dec.values, ra0, dec0)
+    cell = np.floor(x / 60).astype(np.int64) * 100000 + np.floor(y / 60).astype(np.int64)
+    real_cells, cnt = np.unique(cell[all_det.src.values < 0], return_counts=True)
+    hot = real_cells[cnt > max(5 * np.median(cnt), 15)]
+    keep = ~np.isin(cell, hot)
+    hot_frac = 1 - keep[all_det.src.values < 0].mean()
+    all_det = all_det[keep].reset_index(drop=True)
     tracks = run_linker(all_det, ra0, dec0)
     inj = pd.DataFrame(used, columns=['k', 'V', 'R', 'nights_visible'])
     out = os.path.splitext(os.path.splitext(pixfile)[0])[0]
@@ -193,7 +257,8 @@ def main():
     T = pd.DataFrame(rows, columns=['pix', 'n', 'nights', 'seasons', 'rms', 'r', 'nsyn', 'nreal', 'src', 'ra', 'dec', 'mag',
                                     'mag_sd', 'arc_d', 'ids', 'X', 'V', 't'])
     T.to_csv(out + '_tracks.csv', index=False)
-    print(f'pix {pix}: real det {len(det)}, nights {det.night.nunique()}, exposures {len(exp)}; injected {len(inj)} '
+    open(out + '_v3', 'w').write(f'{p_keep:.4f} fit-v4\n')
+    print(f'pix {pix}: v3 p_keep {p_keep:.2f} hot {len(hot)} cells/{hot_frac:.0%} det; mag<{mag_lim:.2f} real det {len(det)}, nights {det.night.nunique()}, exposures {len(exp)}; injected {len(inj)} '
           f'({(inj.nights_visible >= 5).sum()} with >=5 visible nights); tracks saved {len(T)} '
           f'(pure-real {(T.nsyn == 0).sum()}); {time.time()-t0:.0f}s', flush=True)
 

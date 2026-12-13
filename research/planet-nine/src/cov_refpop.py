@@ -2,7 +2,7 @@ import sys, os; sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import numpy as np, pandas as pd
 from scipy.spatial import cKDTree
 import orbit as ob
-e = pd.read_csv('../data/nsc_exposures_p9region.csv')
+e = pd.read_csv('../data/exposures_depth_all.csv')
 e = e[(e.instrument == 'c4d') & (e.exptime >= 30)].copy()
 e['night'] = np.floor(e.mjd - 0.5).astype(int)
 r = pd.read_csv('../data/refpop/remaining.csv')
