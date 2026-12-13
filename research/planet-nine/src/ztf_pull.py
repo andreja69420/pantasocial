@@ -30,6 +30,7 @@ def one(pix):
     ra, dec = hp.pix2ang(32, pix, lonlat=True)
     v = hp.boundaries(32, pix, step=4).T
     c = hp.ang2vec(ra, dec, lonlat=True)
+    ra = max(ra, 1e-4)                                   # ALeRCE answers 500 for a cone centred on RA exactly 0
     rad = np.degrees(np.arccos(np.clip(v @ c, -1, 1))).max() + 0.02
     parts, page = [], 1
     while True:
