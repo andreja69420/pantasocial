@@ -203,7 +203,7 @@ def main():
     exp = pd.read_csv(expfile)
     exp = exp[(exp.exptime >= 30) & (exp['filter'] != 'u')].copy()
     exp['depth'] = exp['depth95'].fillna(exp['filter'].str[0].map(FALLBACK_DEPTH).fillna(22.5))
-    exp['fov'] = exp.instrument.map({'c4d': 1.0, 'k4m': 0.28, 'ksb': 0.5}).fillna(0.3)
+    exp['fov'] = exp.instrument.map({'c4d': 1.0, 'k4m': 0.28, 'ksb': 0.5, 'lsst': 1.75}).fillna(0.3)
     near = np.degrees(np.arccos(np.clip(ob.unit(exp.ra.values, exp.dec.values) @ ob.unit(ra0, dec0), -1, 1))) < 4.0
     exp = exp[near].reset_index(drop=True)
     # synthetic population: remaining reference P9s inside this pixel (reuse with random rotations if few)
