@@ -2,8 +2,8 @@
 
 Work done on 2026-12-13 in a cloud container, using public archives only:
 NOIRLab Source Catalog DR2 (NSC), IRAS, AKARI, AllWISE, 2MASS, DES DR2, Gaia
-DR3, JPL Horizons, the Brown & Batygin (2021) Planet Nine reference population,
-and arXiv.
+DR3, JPL Horizons, IMCCE SkyBoT, the Brown & Batygin (2021) Planet Nine
+reference population, and arXiv.
 
 ## Bottom line
 
@@ -103,7 +103,10 @@ That last group is what a public single-epoch catalog can search.
 cover all public DECam, Mosaic3 and 90Prime imaging. A Planet Nine at 300–1400
 au moves more than 1″ between nights. So in NSC every night it appears as a new
 "short-lived" object. On the server I drop any object within 2″ of a
-persistent source.
+persistent source (1″ in the crowded-field re-search below). Where a pixel holds
+too many detections, the magnitude limit is raised until the count fits the
+cap. The cap is 80,000 by default, and 100,000–250,000 in the galactic-plane
+and crowded-field runs. Injections face the same limit.
 
 **Method** (`src/search_pixel.py`), per HEALPix nside-32 pixel (3.36 deg²):
 
@@ -144,9 +147,9 @@ persistent source.
 
    All 46 NSC detections of the known TNOs 2015 BP519 and 2014 UZ224 fall in
    0.76–2.13×. An assumed 3% loss per detection is charged to completeness.
-5. **Vetting of every surviving real track.** Each test has been checked
-   against real TNOs (2015 BP519, 2014 UZ224), so it does not reject genuine
-   moving bodies.
+5. **Vetting of every surviving real track.** Each test has been checked on
+   real distant bodies (Eris, Gonggong, 2015 BP519, 2014 UZ224) or on
+   simulated Planet Nines, so that it does not reject genuine ones.
    - **Photometric consistency** (`src/vet_phot.py`). A planet keeps its
      brightness within one band, and its same-night colours must be roughly
      solar.
@@ -364,5 +367,7 @@ endpoint was saturated during this work.
   arXiv:2401.17977
 * Belyakov et al. 2022, DES limits, arXiv:2203.07642
 * Nidever et al. 2021, NOIRLab Source Catalog DR2
+* Berthier et al. 2006, SkyBoT, the IMCCE virtual-observatory solar-system
+  body identifier
 * arXiv:2606.00612, *The Mass, Orbit and Location of Planet Nine Derived from
   Classical Astrophysics*
