@@ -298,8 +298,19 @@ nights were moved to other nights' epochs, so no real moving object survives.
   One of them came from pixel 7587.
 - In 20 uncrowded pixels, none did.
 
-So crowded fields are expected to produce passing tracks by chance. The
-survivors above look like what chance alignments look like.
+I repeated the control on the 1″ re-search data (`src/run_scramble_v1.sh`):
+- In the 10 pixels where the real 1″ search left 25 tracks, the scrambled data
+  left 87.
+- In 14 other randomly chosen 1″ pixels (a 15th was too crowded to search),
+  2 chance tracks passed. That projects to about 17 over the other 117
+  searchable 1″ pixels, where the real search left none.
+- I ran the Planet Nine-like orbit test on the 87 chance tracks
+  (`src/vet_scramble_p9.py`), and 5 of them (6%) pass it. Among the 32 real
+  tracks, 1 passes.
+
+So chance alignments in crowded fields fully account for the surviving tracks,
+including one that fits a Planet Nine-like orbit. The 1″ veto keeps more real
+detections, and with them more chance tracks.
 
 **Result files** (`results/`):
 - `pixel_summary.csv`: per pixel, the injected and recovered planets, the
@@ -308,7 +319,10 @@ survivors above look like what chance alignments look like.
 - `final_real_tracks.csv`: real tracks passing all cuts, with their orbit
   states.
 - `vet_master.csv`: every vetting verdict.
-- `scramble_counts.csv`: the false-positive control.
+- `scramble_counts.csv`, `scramble_counts_v1.csv`: the false-positive
+  control for the 2″ and 1″ data.
+- `scramble_p9_v1.csv`: the Planet Nine-like orbit test on the 1″ chance
+  tracks.
 - `crowded_kept_2arcsec.csv`: crowded pixels whose 1″ re-search was too slow,
   so they keep the 2″ result.
 - `coverage_map.png`: the sky map.
@@ -345,7 +359,8 @@ Three separate claims, with different confidence:
    - 31 fail the Planet Nine-like orbit test. The one that passes it has three
      detections that a real body would leave with probability below 10⁻⁶.
    - The scrambled-time control shows that crowded fields produce such tracks
-     by chance.
+     by chance: more of them than the real search found. 6% of these chance
+     tracks also fit a Planet Nine-like orbit.
 3. **Planet Nine does not exist.** Not established, and public data cannot
    establish it today. Use the Brown & Batygin reference population as the map
    of where the planet could be:

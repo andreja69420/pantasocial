@@ -219,6 +219,8 @@ def main():
     exp['depth'] = np.minimum(exp['depth'], mag_lim)
     out = os.path.splitext(os.path.splitext(pixfile)[0])[0]
     if mag_lim < MAG_FLOOR:
+        if SCRAMBLE:     # the real run skipped this pixel too; don't touch its output files
+            print(f'pix {pix}: SKIPPED crowded (mag_lim would be {mag_lim:.2f})', flush=True); return
         pd.DataFrame(columns=['pix', 'n', 'nights', 'seasons', 'rms', 'r', 'nsyn', 'nreal', 'src']).to_csv(out + '_tracks.csv', index=False)
         pd.DataFrame({'k': [], 'V': [], 'R': [], 'nights_visible': []}).to_csv(out + '_inject.csv', index=False)
         open(out + '_SKIPPED', 'w').write(f'crowded: mag_lim {mag_lim:.2f}\n')
