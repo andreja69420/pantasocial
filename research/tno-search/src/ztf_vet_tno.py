@@ -50,6 +50,11 @@ for t in T.itertuples():
     known = sorted({str(s) for s in D.ss if s not in (None, 'null', '') and str(s) != 'nan'})
     bad = int((drb < 0.5).sum())
     verdict = 'PASS'
+    mm = pd.to_numeric(D.mag, errors='coerce'); fid = pd.to_numeric(D.fid, errors='coerce')
+    vmag = mm - fid.map({1: 0.62, 2: -0.19, 3: -0.55}).fillna(0)    # rough V for a reddish distant body
+    spread = float(vmag.max() - vmag.min()) if vmag.notna().sum() > 1 else 0.0
+    if spread > 1.5:
+        verdict = f'REJECT: brightness spread {spread:.1f} mag'
     if bad:
         verdict = f'REJECT: {bad} of {len(D)} detections have drb < 0.5'
     if rate == rate and rate > 8:
@@ -58,6 +63,6 @@ for t in T.itertuples():
         verdict = 'KNOWN: ' + ','.join(known)
     rows.append(dict(track=t.Index, center=t.center, ra=t.ra, dec=t.dec, mjd0=t.mjd0, nights=t.nights, r=t.r, a=t.a, e=t.e,
                      inc=t.inc, rms=t.rms, ndet_alert=len(D), drb_min=drb.min(), drb_med=drb.median(),
-                     intranight_rate=rate, mag_med=pd.to_numeric(D.mag, errors='coerce').median(), verdict=verdict))
+                     intranight_rate=rate, vspread=spread, mag_med=pd.to_numeric(D.mag, errors='coerce').median(), verdict=verdict))
     print(rows[-1], flush=True)
 pd.DataFrame(rows).to_csv(sys.argv[2], index=False)

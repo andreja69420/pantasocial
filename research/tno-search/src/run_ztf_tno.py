@@ -6,7 +6,8 @@ import numpy as np, pandas as pd, healpy as hp
 from multiprocessing import Pool
 import tlink as tl, orbit as ob
 S = '/tmp/claude-0/s/059102681848/scratchpad'
-OUT = sys.argv[1]; NP = int(sys.argv[2]) if len(sys.argv) > 2 else 4
+OUT = sys.argv[1] if __name__ == '__main__' else None
+NP = int(sys.argv[2]) if __name__ == '__main__' and len(sys.argv) > 2 else 4
 W, STEP = float(os.environ.get('TNO_W', 60.0)), float(os.environ.get('TNO_STEP', 12.0))
 STEP40 = float(os.environ.get('TNO_STEP40', 1.0))
 RMS_MAX = float(os.environ.get('TNO_RMS', 0.6)); MIN_N = int(os.environ.get('TNO_MINN', 4))
@@ -25,7 +26,7 @@ def load_nsc(f):
     D = D[(D.near_static.astype(str).str[0] == 'f') & (D['flags'] == 0)]
     m = D[['gmag', 'rmag', 'imag', 'zmag', 'ymag']].replace(99.99, np.nan)
     D = D.assign(mag=m.min(axis=1))
-    D = D[D.mag.notna() & (D.fwhm < 4)]
+    D = D[D.mag.notna() & (D.fwhm < 4) & (D.fwhm > 0.5)]     # below 0.5" is narrower than any seeing: cosmic rays, hot pixels
     return D[['id', 'ra', 'dec', 'mjd', 'mag']]
 
 

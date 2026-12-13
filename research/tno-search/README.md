@@ -6,14 +6,19 @@ and about 110 au that nobody has catalogued yet.
 
 ## Status
 
-**No new object found so far.** The searches are still running. Every track
-that has come out so far has been rejected:
+**No new object found so far.** The searches are still running. As of
+2026-12-13 21:30 UTC, ZTF has finished 44 of 179 bulge patches and DECam 4 of
+57 dense bulge patches. Every track so far has been rejected or is not
+credible; see `candidate_log.md` for each one and why.
 
-- In ZTF, three tracks turned up, and two of them are the same object seen from
-  neighbouring patches. One is an ordinary asteroid moving 57″ per hour within
-  a night; anything beyond Neptune moves 1–5″ per hour. In the other, half the
-  alerts are artifacts according to ZTF's own deep real/bogus score (drb).
-- In DECam, the two densest bulge patches gave no tracks.
+- ZTF tracks are checked automatically. Any alert with a real/bogus score
+  (drb) under 0.5 rejects the track, and so does motion within a night faster
+  than 8″/h. A track is also rejected when ZTF imaged the path on many other
+  nights in the arc but saw nothing there (`auto_rejected.txt` in the scratch
+  run).
+- DECam tracks are checked by hand: is the brightness consistent across the
+  detections, are the image shapes real, and do other deep exposures that
+  cover the path show nothing?
 
 ## Where I'm looking, and why there
 

@@ -24,6 +24,9 @@ else:
     EX = pd.read_csv(f'{S}/data/exposures_depth_all.csv')
     EX = EX[(EX.exptime >= 30) & EX['filter'].isin(list('grizY'))]
     HALF, AV, MARG, BOX = 1.0, 0.65, 0.5, False
+for k in ('mjd', 'ra', 'dec', 'depth95'):
+    EX[k] = pd.to_numeric(EX[k], errors='coerce')
+EX = EX.dropna(subset=['mjd', 'ra', 'dec', 'depth95'])
 EX['night'] = np.floor(EX.mjd - 0.75).astype(int)
 OFF = {'g': 0.62, 'r': -0.19, 'i': -0.55, 'z': -0.65, 'Y': -0.7}
 tree = None
@@ -36,13 +39,13 @@ for t in T.itertuples():
     sub = D[D.id.isin(ids)].sort_values('mjd').reset_index(drop=True)
     sub['night'] = np.floor(sub.mjd - 0.75).astype(int)
     rms, X, V, t0, r = lk.fit_orbit(sub, np.arange(len(sub)), t.d0)
-    m0, m1 = sub.mjd.min() - 60, sub.mjd.max() + 60
+    pad = float(os.environ.get('VET_PAD', 60)); m0, m1 = sub.mjd.min() - pad, sub.mjd.max() + pad
     E = EX[(EX.mjd > m0) & (EX.mjd < m1)]
     pra, pde = lk.predict(X, V, t0, E.mjd.values)
     dra = ((pra - E.ra.values + 180) % 360 - 180) * np.cos(np.radians(pde))
     inside = (np.abs(dra) < HALF) & (np.abs(pde - E.dec.values) < HALF) if BOX else np.hypot(dra, pde - E.dec.values) < HALF
     E = E[inside].assign(pra=pra[inside], pde=pde[inside])
-    Vest = np.nanmedian(sub.mag.values) + 0.2 if 'mag' in sub and sub.mag.notna().any() else 19.0
+    Vest = np.nanmedian(sub.mag.values) + 0.2 if 'mag' in sub and sub.mag.notna().any() else float(os.environ.get('VEST', 19.0))
     E = E[E.depth95.values - (Vest + E['filter'].map(OFF).fillna(0).values) > MARG]
     track_nights = set(sub.night)
     other = E[~E.night.isin(track_nights)]
