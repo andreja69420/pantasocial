@@ -5,9 +5,14 @@ import sys, os, time
 import numpy as np, pandas as pd, requests
 D = os.path.join(os.path.dirname(os.path.abspath(__file__)), '../data')
 T = pd.read_csv(sys.argv[1]); rows = []
+CF = f'{D}/skybot_cache.csv'
+cache = dict(pd.read_csv(CF).astype(str).values) if os.path.exists(CF) else {}
 for k, t in T.iterrows():
     o = pd.read_csv(f'{D}/pix/pix{t.pix:05d}.csv.gz'); det = o[o.id.astype(str).isin(t.ids.split(';'))].sort_values('mjd')
     for _, d in det.iterrows():
+        if str(d.id) in cache:
+            rows.append(dict(row=k, pix=t.pix, id=d.id, mjd=round(d.mjd, 4), mag=round(min(v for v in d[['gmag', 'rmag', 'imag', 'zmag', 'ymag']] if v < 50), 2), known_body=cache[str(d.id)]))
+            continue
         p = {'-ep': f'{d.mjd + 2400000.5:.6f}', '-ra': f'{d.ra:.6f}', '-dec': f'{d.dec:.6f}', '-rd': '0.0083',
              '-mime': 'text', '-output': 'object', '-loc': 'W84', '-filter': '120'}
         txt = None
@@ -28,5 +33,7 @@ for k, t in T.iterrows():
                 except Exception: pass
             if hits: best = min(hits)[1]
         rows.append(dict(row=k, pix=t.pix, id=d.id, mjd=round(d.mjd, 4), mag=round(min(v for v in d[['gmag', 'rmag', 'imag', 'zmag', 'ymag']] if v < 50), 2), known_body=best))
+        if best != 'query failed':
+            cache[str(d.id)] = best; pd.DataFrame(list(cache.items()), columns=['id', 'known_body']).to_csv(CF, index=False)
         time.sleep(0.5)
 r = pd.DataFrame(rows); print(r.to_string(index=False)); r.to_csv(f'{D}/vet_skybot.csv', index=False)

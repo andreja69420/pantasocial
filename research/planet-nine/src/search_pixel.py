@@ -24,6 +24,7 @@ SINGLE_SEASON_NIGHTS, SINGLE_SEASON_RMS = 5, 0.3
 MAX_DET = int(os.environ.get('P9_MAX_DET', 80000))
 MAG_FLOOR = float(os.environ.get('P9_MAG_FLOOR', 20.5))
 VETO = float(os.environ.get('P9_VETO_ARCSEC', 2.0))     # must match the radius used for near_static in pixel_pull.py
+SCRAMBLE = int(os.environ.get('P9_SCRAMBLE', 0))   # >0: false-positive control, whole nights moved to other nights' epochs, no injections
 # linker settings (env overrides only for speed tests)
 VFAC = float(os.environ.get('P9_VFAC', 1.05)); DT_MAX = float(os.environ.get('P9_DT_MAX', 150))
 DSTEP = float(os.environ.get('P9_DSTEP', 5e-5)); DMIN = float(os.environ.get('P9_DMIN', 280))
@@ -224,6 +225,11 @@ def main():
         open(out + '_v3', 'w').write('skipped\n')
         print(f'pix {pix}: SKIPPED crowded (mag_lim would be {mag_lim:.2f})', flush=True)
         return
+    if SCRAMBLE:
+        r2 = np.random.default_rng(1000 * pix + SCRAMBLE)
+        nm = det.groupby('night').mjd.median(); perm = dict(zip(nm.index, r2.permutation(nm.values)))
+        det['mjd'] = det.mjd + det.night.map(perm) - det.night.map(nm); det['night'] = np.floor(det.mjd - 0.5).astype(int)
+        ninj = 0
     dens = sd.density(os.path.dirname(os.path.abspath(pixfile)), pix)
     p_keep = float(np.exp(-dens * np.pi * (VETO / 3600) ** 2))
     rng = np.random.default_rng(pix)
@@ -246,7 +252,8 @@ def main():
     tracks = run_linker(all_det, ra0, dec0)
     inj = pd.DataFrame(used, columns=['k', 'V', 'R', 'nights_visible'])
     out = os.path.splitext(os.path.splitext(pixfile)[0])[0]
-    inj.to_csv(out + '_inject.csv', index=False)
+    if SCRAMBLE: out += f'_scr{SCRAMBLE}'
+    else: inj.to_csv(out + '_inject.csv', index=False)
     rows = []
     for t in tracks:
         sub = all_det.iloc[t['idx']]
@@ -259,7 +266,7 @@ def main():
     T = pd.DataFrame(rows, columns=['pix', 'n', 'nights', 'seasons', 'rms', 'r', 'nsyn', 'nreal', 'src', 'ra', 'dec', 'mag',
                                     'mag_sd', 'arc_d', 'ids', 'X', 'V', 't'])
     T.to_csv(out + '_tracks.csv', index=False)
-    open(out + '_v3', 'w').write(f'{p_keep:.4f} fit-v4 veto{VETO:g}\n')
+    if not SCRAMBLE: open(out + '_v3', 'w').write(f'{p_keep:.4f} fit-v4 veto{VETO:g}\n')
     print(f'pix {pix}: v3 p_keep {p_keep:.2f} hot {len(hot)} cells/{hot_frac:.0%} det; mag<{mag_lim:.2f} real det {len(det)}, nights {det.night.nunique()}, exposures {len(exp)}; injected {len(inj)} '
           f'({(inj.nights_visible >= 5).sum()} with >=5 visible nights); tracks saved {len(T)} '
           f'(pure-real {(T.nsyn == 0).sum()}); {time.time()-t0:.0f}s', flush=True)

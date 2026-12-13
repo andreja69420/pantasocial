@@ -12,15 +12,21 @@ this search didn't either. Here is what can be said with high confidence:
 
 1. **The one published candidate pair (Phan et al. 2025, IRAS 1983 + AKARI 2006)
    is not a planet.** Confidence: well above 90%. Details in section 1.
-2. **My own catalog-level search** of (in progress) deg² of DECam sky found no
-   distant slow-moving object. The searched area is where the surviving
-   (not yet excluded) Planet Nine reference orbits are densest. Section 2 gives
-   the completeness measured by injection and the share of the remaining
-   Planet Nine parameter space this rules out.
+2. **My own search of 5,271 deg² of DECam sky found no Planet Nine.** It used
+   NOIRLab Source Catalog one-night detections from 2013–2019 in 1,570 HEALPix
+   pixels. Injection tests show it would have caught 13.0% of the reference
+   Planet Nines that earlier surveys left open. A handful of tracks passed the
+   automated orbit cuts. Every one fails independent checks that real distant
+   bodies pass (section 2).
+3. **Planet Nine is not ruled out.** Together with ZTF, DES and Pan-STARRS,
+   about 81% of the Brown & Batygin reference population is now excluded.
+   Getting past 90% is not possible with public data today (section 4).
 
 A confident "found it" would need a body detected on many nights, with one orbit
 that fits every detection and a consistent brightness. Nothing in this work
 comes close.
+
+![Searched sky and completeness](results/coverage_map.png)
 
 ## 1. Testing the IRAS–AKARI candidate (Phan et al. 2025, PASA; arXiv:2504.17288)
 
@@ -113,6 +119,21 @@ persistent source.
    noise of 0.6 FWHM/SNR. The synthetic detections then face the same losses
    as the real ones: the pixel edge, the 2″ static-source veto (from the
    measured density of persistent sources), and the crowded-cell mask.
+
+   **Coverage calibration.** NSC DR2 does not hold a measurement from every
+   exposure that covers a position, because of CCD gaps, rejected CCDs and
+   field edges. The injections assumed 90% of covering exposures measure a
+   source. I measured the real share on 281 point sources (19 < r < 20.5) in 36
+   random searched pixels: 76.9% of 6,157 star-exposures (`src/cal_stars.py`).
+   Eris (70%) and Gonggong (79%) agree. Every completeness number below
+   includes the correction: injected nights are thinned by 0.769 / 0.90, as if
+   each night had a single exposure, which is conservative.
+
+   **Crowded fields.** In the 160 pixels with the densest persistent sources
+   (above 230,000 per deg², mostly around the galactic bulge), a 2″ veto
+   removes 20–60% of all positions. I downloaded these pixels again with a 1″
+   veto and searched them again (`src/run_v1.sh`). Where that run finished, its
+   injections set the completeness. Real tracks from both runs were vetted.
 4. **Uniform final cuts, applied to real and synthetic tracks alike:**
    - at least 5 nights
    - orbit-fit RMS ≤ 0.30″
@@ -139,10 +160,21 @@ persistent source.
      bound orbit must fit within 0.30″.
    - **Known-body match** with IMCCE SkyBoT (`src/vet_skybot.py`). This was
      checked on Eris first: it is returned 0.07″ from its predicted position.
+   - **Planet Nine-like orbit** (`src/vet_deep.py`). Some orbit with
+     a = 250–1500 au, e ≤ 0.7 and i ≤ 40° must fit within 0.30″. The test
+     accepted 12 of 12 simulated reference Planet Nines observed on the same
+     epochs as a real track, with 0.2″ noise (`src/val_p9fit.py`).
+   - **Missing nights** (`src/vet_deep.py`). The fitted orbit is predicted onto
+     every other DECam night that covered the path at least 0.5 mag deeper than
+     needed. A real body is measured on such a night with probability
+     0.769 × (share surviving the static veto). The track is rejected if it
+     was seen this rarely with P < 0.001. Checked on Eris: seen on 27 of 36
+     deep nights, P = 0.46, so it is kept.
    - **Forced photometry on Legacy Survey DR10 single-exposure images**
      (`src/vet.py`), where DR10 holds the exposures involved.
 
-   `src/vet_summary.py` runs the first three tests and merges their verdicts.
+   `src/vet_new.py` runs all of these except the image check on every new
+   surviving track and keeps one table of verdicts.
 
 **End-to-end checks on real bodies** (`src/validate_blind.py`). I ran the same
 linker and fitter blind on NSC data around the 2013–2019 paths of two known
@@ -164,7 +196,71 @@ existing detections worse. Detections that sit far off the orbit are clipped
 and the orbit refit. After the fix, the injected Planet Nines were recovered as
 before. Every pixel was searched, or searched again, with the fixed code.
 
-_Search still running; final numbers will be added here._
+### Results
+
+| tier | sky | pixels | deg² | remaining Planet Nines inside | expected caught |
+|---|---|---|---|---|---|
+| 1 | densest remaining Planet Nines, ≥ 8 DECam nights | 150 | 504 | 2,268 | 684 (30%) |
+| 2 | all other sky with \|b\| > 8° and ≥ 8 nights | 1,047 | 3,515 | 5,305 | 1,880 (35%) |
+| 3 | 5–7 DECam nights | 296 | 994 | 2,262 | 110 (5%) |
+| 4 | galactic plane, \|b\| < 8°, ≥ 5 nights | 77 | 258 | 1,133 | 143 (13%) |
+| **all** | | **1,570** | **5,271** | **10,968 (50.5% of 21,740)** | **2,818 = 13.0% of the remaining population** |
+
+Sixteen pixels were too crowded to search even at a bright magnitude limit.
+They count as 0% caught.
+
+Completeness of injected Planet Nines by brightness:
+
+| V | 15–21 | 21–22 | 22–22.5 | 22.5–23 | 23–23.5 | > 23.5 |
+|---|---|---|---|---|---|---|
+| recovered | 17% | 41% | 36% | 16% | 8% | 0% |
+
+By the number of nights a planet falls on a usable exposure: 48% for 5 or
+more nights, 63% for 7 or more, and 82% for 10 or more. Many of the brightest
+reference planets sit in crowded fields near the galactic plane, which is why
+the brightest bin is low.
+
+**Surviving real tracks.** 96 real tracks passed the orbit cuts, and 10 of them
+also passed the point-source test. All 10 have exactly the minimum of five
+nights. Every one fails the Planet Nine-like orbit test, and 8 of the 10 fail
+at least one other test too:
+
+| pixel | RA, Dec (deg) | fitted distance | why it is not Planet Nine |
+|---|---|---|---|
+| 3194 | 162.18, +28.38 | 292 au | colours not solar (g − r ≈ −1, one day apart); best Planet Nine-like orbit 2.5″; seen on only 5 of 15 deep nights (P = 0.0008) |
+| 3821 | 127.86, +22.61 | 566 au | 3 of 5 detections are known main-belt asteroids (2015 BQ136, 2002 VL85, 2002 ER90); 2 single-exposure; no bound orbit; seen on 5 of 21 deep nights |
+| 6095 | 42.90, +0.23 | 425 au | 3 of 5 single-exposure; best Planet Nine-like orbit 8.3″; seen on 8 of 176 deep nights |
+| 7587 | 278.00, −13.65 | 298 au | best Planet Nine-like orbit 1.5″, where the free fit needs e ≈ 0.99 and i ≈ 71°; crowded field that also yields chance tracks when scrambled |
+| 8865 | 272.93, −26.91 | 328 au | no bound orbit (1.45″); best Planet Nine-like orbit 2.1″ |
+| 8865 | 272.41, −26.62 | 352 au | only a retrograde orbit fits (i ≈ 147°); best Planet Nine-like orbit 3.0″ |
+| 8866 | 274.96, −26.04 | 389 au | g magnitudes range over 19.5–21.1; 2 of 5 single-exposure; no bound orbit |
+| 9122 | 274.90, −28.31 | 280 au | 2 of 5 single-exposure; no bound orbit (1.55″) |
+| 9123 | 277.96, −27.98 | 417 au | colours not solar (z − y ≈ 1.6, same night); 3 of 5 single-exposure; no bound orbit |
+| 9505 | 273.55, −33.12 | 341 au | 2 of 5 single-exposure; only polar orbits fit (i ≈ 88°); its two g measurements differ by 1.4 mag |
+
+Seven of the ten lie in crowded fields within 2–9° of the galactic plane. Six of
+those are within 10.2° of the galactic centre.
+The full verdicts are in `results/vet_master.csv`.
+
+**How many such tracks chance alone produces** (`src/count_scramble.py`). I
+re-ran the search in 30 random pixels on time-scrambled real detections. Whole
+nights were moved to other nights' epochs, so no real moving object survives.
+- In 10 crowded pixels, 3 chance tracks passed every cut, about 0.3 per pixel.
+  One of them came from pixel 7587.
+- In 20 uncrowded pixels, none did.
+
+So crowded fields are expected to produce passing tracks by chance. The
+survivors above look like what chance alignments look like.
+
+**Result files** (`results/`):
+- `pixel_summary.csv`: per pixel, the injected and recovered planets, the
+  remaining reference planets, and the veto used.
+- `final_injections.csv`: every injected planet and whether it was recovered.
+- `final_real_tracks.csv`: real tracks passing all cuts, with their orbit
+  states.
+- `vet_master.csv`: every vetting verdict.
+- `scramble_counts.csv`: the false-positive control.
+- `coverage_map.png`: the sky map.
 
 ## 3. Other literature predictions checked
 
@@ -185,21 +281,74 @@ _Search still running; final numbers will be added here._
 
 ## 4. How confident is "not found"?
 
-_To be completed when the search finishes._
+Three separate claims, with different confidence:
+
+1. **The IRAS–AKARI candidate is not Planet Nine.** Well above 90%
+   (section 1).
+2. **None of the tracks my search turned up is Planet Nine.** Very high
+   confidence:
+   - Each fails at least one test that real distant bodies pass. The tests
+     were checked on Eris, Gonggong, 2015 BP519, 2014 UZ224 and simulated
+     Planet Nines.
+   - Most fail two or more.
+   - The scrambled-time control shows that crowded fields produce such tracks
+     by chance.
+3. **Planet Nine does not exist.** Not established, and public data cannot
+   establish it today. Use the Brown & Batygin reference population as the map
+   of where the planet could be:
+   - ZTF, DES and Pan-STARRS already exclude 78.3% of it.
+   - This search catches an expected 13.0% of the remaining 21.7%, which is
+     another 2.8% of the whole population.
+   - Together, about 81% of reference Planet Nines would have been detected by
+     at least one of these searches. About 19% of the hypothesis is untested.
+
+   Suppose you gave Planet Nine even odds before any survey. These
+   non-detections lower that to about 16%. The odds move, but the planet is not
+   excluded.
+
+**Where it can still hide:**
+
+* **In the galactic plane.** About 20% of the remaining population is there.
+  Crowding defeats single-epoch catalogs; even after the 1″ re-search,
+  completeness there is low.
+* **Fainter than V ≈ 23.** That is 17% of the remaining population, below what
+  single DECam exposures reach.
+* **On sky DECam imaged on fewer than 5 nights in 2013–2019.** This is most of
+  the northern sky.
+* **Inside the searched pixels.** About three quarters of the injected planets
+  were missed, mostly because they fell on too few usable nights.
+
+Rubin Observatory's Legacy Survey of Space and Time images the southern sky
+every few nights, deeper than any single DECam exposure used here. It is
+expected to settle the question. Its data are not yet public in a form this
+search could use.
 
 ## Reproducing
 
 Code is in `src/`. The scripts expect a sibling `data/` directory, which is
-gitignored and holds downloads, about 0.5 GB. Python 3.13 with numpy, scipy,
-astropy, pandas, healpy and requests.
+gitignored. The full search downloads about 10 GB. Python 3.13 with numpy,
+scipy, astropy, pandas, healpy and requests.
 
 1. `src/refpop.py`, `src/cov_refpop.py`: reference population, remaining
    parameter space, DECam coverage.
-2. `src/pixel_pull.py`: download NSC one-night objects for target HEALPix pixels.
-   The persistent-source flag is computed on the server.
-3. `src/search_pixel.py` / `src/run_all.sh`: inject synthetic Planet Nines, link,
-   fit orbits, report tracks.
-4. `src/geometry.py`, `src/predict.py`, `src/cand_*.py`, `src/validate.py`:
+2. `src/pixel_pull.py`: download NSC one-night objects for target HEALPix
+   pixels. The persistent-source flag is computed on the server, within
+   `P9_VETO_ARCSEC` (default 2″). `src/static_density.py` gives the
+   persistent-source density per pixel.
+3. `src/search_pixel.py`: inject synthetic Planet Nines, link, fit orbits,
+   report tracks. The runners are `src/run_list.sh`, `run_list3.sh`,
+   `run_list4.sh` and `run_v1.sh`. They claim pixels with lock directories, so
+   several can run at once. `P9_SCRAMBLE=1` runs the false-positive control
+   (`src/run_scramble.sh`, `src/count_scramble.py`).
+4. `src/aggregate.py`: uniform final cuts, completeness, and the surviving
+   real tracks.
+5. `src/vet_new.py`: vetting. It calls `vet_summary.py` (photometry,
+   same-night, bound orbit), `vet_skybot.py` and `vet_deep.py`.
+6. Calibration and validation: `src/cal_stars.py`, `src/cal_avail.py`
+   (coverage), `src/validate_blind.py` (Eris, Gonggong end to end),
+   `src/val_deep.py`, `src/val_p9fit.py`.
+7. `src/make_figure.py`: the sky map.
+8. `src/geometry.py`, `src/predict.py`, `src/cand_*.py`, `src/validate.py`:
    the IRAS–AKARI candidate test.
 
 Data access goes through the Astro Data Lab query manager (anonymous). The TAP

@@ -3,6 +3,9 @@ import sys, glob, os
 import numpy as np, pandas as pd
 D = os.path.join(os.path.dirname(os.path.abspath(__file__)), '../data/pix')
 Q_PASS = 0.97
+# injections assumed 90% of covering exposures measure a source; stars in searched pixels show 76.9% (cal_stars.py).
+# Thin injected nights by the ratio (conservative: as if every night had one exposure).
+Q_AVAIL = 0.769 / 0.90
 CUT = dict(min_nights=5, min_seasons=1, rms=0.30, mag_sd=0.8, rmin=230, rmax=1400)
 def passes(T):
     return ((T.nights >= CUT['min_nights']) & (T.seasons >= CUT['min_seasons']) & (T.rms <= CUT['rms']) &
@@ -19,7 +22,7 @@ def load_pixel(d, pix):
     good = ok[(ok.nsyn >= CUT['min_nights']) & (ok.nreal <= 1)]
     rng = np.random.default_rng(pix)
     nn = good.groupby('src').nights.max()
-    rec = set(nn.index[rng.binomial(nn.values, Q_PASS) >= CUT['min_nights']]) if len(nn) else set()
+    rec = set(nn.index[rng.binomial(nn.values, Q_PASS * Q_AVAIL) >= CUT['min_nights']]) if len(nn) else set()
     I['recovered'] = I.k.isin(rec)
     return ok[ok.nsyn == 0], I
 tr, inj, pixlist, used, cmp = [], [], [], {}, []

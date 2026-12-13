@@ -36,7 +36,10 @@ cut = np.where(np.abs(np.diff(gx)) > np.pi)[0] + 1
 for seg_x, seg_y in zip(np.split(gx, cut), np.split(gy, cut)):
     ax.plot(seg_x, seg_y, color='#6b6b6b', lw=1.0, ls=(0, (4, 3)), zorder=3)
 ax.grid(color='#e6e6e6', lw=0.6)
-ax.set_xticklabels([f'{h}h' for h in (22, 20, 18, 16, 14, 12, 10, 8, 6, 4, 2)], color='#5a5a5a', fontsize=8)
+ax.set_xticklabels([f'{h}h' for h in (22, 20, 18, 16, 14, 12, 10, 8, 6, 4, 2)], color='#3a3a3a', fontsize=8)
+import matplotlib.patheffects as pe
+for lab in ax.get_xticklabels(): lab.set_path_effects([pe.withStroke(linewidth=2.5, foreground='white')]); lab.set_zorder(10)
+ax.xaxis.set_zorder(10)
 ax.set_yticks(np.radians([-60, -30, 0, 30, 60])); ax.tick_params(axis='y', labelsize=8, labelcolor='#5a5a5a')
 lra, ldec = hp.Rotator(coord=['G', 'C'])(np.array([45.0]), np.array([0.0]), lonlat=True)
 ax.text(float(np.atleast_1d(x_of(lra))[0]) + 0.12, float(np.radians(np.atleast_1d(ldec)[0])), 'Galactic plane', color='#5a5a5a', fontsize=8, ha='left', va='center')
