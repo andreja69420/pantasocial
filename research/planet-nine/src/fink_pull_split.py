@@ -27,13 +27,19 @@ for pix in PIX:
         else:
             bad += 1; continue
         txt = r.text.strip()
-        if txt: parts.append(pd.read_csv(io.StringIO(txt)))
+        if txt.startswith('r:') or txt.startswith('f:'):
+            parts.append(pd.read_csv(io.StringIO(txt), low_memory=False))
+        elif txt:
+            print(f'pix {pix}: sub-cone at {r0:.2f},{d0:.2f} returned non-CSV, ignored: {txt[:80]!r}', flush=True); bad += 1
         time.sleep(1)
     if bad:
         print(f'pix {pix}: {bad} of 16 sub-cones failed, not saved', flush=True); continue
     df = pd.concat(parts, ignore_index=True) if parts else pd.DataFrame()
     if len(df):
         df.columns = [c.split(':')[1] for c in df.columns]
+        for c in ('ra', 'dec'): df[c] = pd.to_numeric(df[c], errors='coerce')
+        n0 = len(df); df = df.dropna(subset=['ra', 'dec'])
+        if len(df) < n0: print(f'pix {pix}: dropped {n0 - len(df)} rows without numeric ra/dec', flush=True)
         df = df.drop_duplicates('diaObjectId')
         df = df[hp.ang2pix(32, df.ra.values, df.dec.values, lonlat=True) == pix]
     df.to_csv(f, index=False)

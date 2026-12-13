@@ -20,7 +20,10 @@ this search didn't either. Here is what can be said with high confidence:
    automated cuts. Every one fails independent checks that real distant
    bodies pass. The only one that fits a Planet Nine-like orbit has three
    detections that a real body would not leave (section 2).
-3. **Planet Nine is not ruled out.** Together with ZTF, DES and Pan-STARRS,
+3. **The 2026 Rubin alerts show no Planet Nine in the 893 deg² I could search.**
+   I ran the same pipeline on alerts from the Rubin Observatory (section 4).
+   It adds 0.5% of the remaining reference planets.
+4. **Planet Nine is not ruled out.** Together with ZTF, DES and Pan-STARRS,
    about 81% of the Brown & Batygin reference population is now excluded.
    Getting past 90% is not possible with public data today (section 4).
 
@@ -154,6 +157,10 @@ and crowded-field runs. Injections face the same limit.
 
    All 46 NSC detections of the known TNOs 2015 BP519 and 2014 UZ224 fall in
    0.76–2.13×. An assumed 3% loss per detection is charged to completeness.
+
+   A 4-night minimum would raise completeness from 13.3% to 15.1%
+   (`src/aggregate_n4.py`), but it leaves 13,076 real tracks in 723 pixels to
+   vet before the PSF test. I kept 5 nights.
 5. **Vetting of every surviving real track.** Each test has been checked on
    real distant bodies (Eris, Gonggong, 2015 BP519, 2014 UZ224) or on
    simulated Planet Nines, so that it does not reject genuine ones.
@@ -325,6 +332,11 @@ detections, and with them more chance tracks.
   tracks.
 - `crowded_kept_2arcsec.csv`: crowded pixels whose 1″ re-search was too slow,
   so they keep the 2″ result.
+- `rubin_targets.csv`, `rubin_pixel_summary.csv`, `rubin_injections.csv`:
+  the Rubin alert search's pixels, completeness and injected planets
+  (section 4).
+- `rubin_tracks_before_cuts.csv`: every real and scrambled-time Rubin track
+  before the final cuts, and whether it passes them.
 - `coverage_map.png`: the sky map.
 
 ## 3. Other literature predictions checked
@@ -366,7 +378,8 @@ Three separate claims, with different confidence:
    of where the planet could be:
    - ZTF, DES and Pan-STARRS already exclude 78.3% of it.
    - This search catches an expected 13.3% of the remaining 21.7%, which is
-     another 2.9% of the whole population.
+     another 2.9% of the whole population. The Rubin alert search adds 0.5%,
+     for 13.8% of the remaining planets in all.
    - Together, about 81% of reference Planet Nines would have been detected by
      at least one of these searches. About 19% of the hypothesis is untested.
 
@@ -400,13 +413,45 @@ every few nights, deeper than any single DECam exposure used here. It is
 expected to settle the question.
 - Its alerts have reached public brokers since February 2026. The Fink broker
   holds 17.4 million of them from about 6,300 visits.
-- Fink's anonymous interface returns at most 100 objects per query, so a
-  moving-object search of the whole stream needs a registered bulk-transfer
-  account. I did not have one.
-- Rubin's own solar-system pipeline links moving objects and reports them to
-  the Minor Planet Center. As of 13 December 2026, JPL's Small-Body Database
-  lists no body brighter than Eris (H = −1.26). A Planet Nine of 5–10 Earth
-  masses would have H ≈ −5 to −7, so no catalogued object is a candidate.
+- Fink's anonymous cone search returns every object in the cone, but cones
+  wider than about 1.5° time out. A search of the whole stream needs a
+  registered bulk-transfer account, which I did not have. I searched the
+  parts Rubin observed often enough instead.
+
+**Rubin alert search** (`src/rubin_targets.py` to `src/rubin_aggregate.py`):
+- **Targets.** I took the nside-32 pixels whose centres lie within 1.75° (one
+  LSSTCam field radius) of pointings on at least 5 Rubin nights: 267 pixels.
+  I downloaded one 1.4° cone per pixel. The six densest timed out, so for
+  those I used 16 cones of 0.4°.
+- **Detections.** I kept alert objects seen on one night only, with SNR ≥ 5,
+  positive flux, no dipole and no known-object match: 962,523 detections in
+  266 pixels, 893 deg². One pixel had no alerts. Pointing centres and 5σ
+  depths come from the alerts themselves.
+- **Same pipeline.** Linking, orbit fits and final cuts are those of the DECam
+  search. 178 planets were injected into the 76 pixels that hold remaining
+  reference planets.
+- **Validation.** I injected Gonggong's 12 Rubin detections from 8 nights in
+  2026 into real alert data. They came back as one 7-night track with
+  0.016″ rms at 89.8 au.
+- **Result: no real track passes the cuts.**
+  - 70.8% of the injected planets were recovered: 74–79% at V 21–23, 26%
+    fainter than V 23.
+  - Before the cuts there was one real track, in the ELAIS-S1 deep field. It
+    has 4 nights and one detection 2 mag brighter than the other three, so it
+    fails both the night and photometry cuts.
+  - With time scrambled (seed 1), the same data gave 41 chance tracks before
+    the cuts, all in deep fields, and none after.
+- **What it adds.** 103 of the 21,740 remaining reference planets (0.47%) would
+  have been caught here and not by the DECam search. It is little because in
+  2026 Rubin mostly watched sky DECam had already covered, and no alert lies
+  within 5° of the Taurus–Orion box's centre. Remaining reference planets with
+  at least 5 Rubin nights hold 0.7% of the untested weight.
+
+**Catalogued objects.** Rubin's own solar-system pipeline links moving objects
+and reports them to the Minor Planet Center. As of 13 December 2026, JPL's
+Small-Body Database lists no body brighter than Eris (H = −1.26). A Planet Nine
+of 5–10 Earth masses would have H ≈ −5 to −7, so no catalogued object is a
+candidate.
 
 ## Reproducing
 
@@ -436,6 +481,17 @@ scipy, astropy, pandas, healpy and requests.
 7. `src/make_figure.py`: the sky map.
 8. `src/geometry.py`, `src/predict.py`, `src/cand_*.py`, `src/validate.py`:
    the IRAS–AKARI candidate test.
+9. Rubin alerts:
+   - `src/rubin_targets.py` picks the pixels.
+   - `src/fink_pull.py`, `src/fink_pull_split.py` and `src/run_split_loop.sh`
+     download them from Fink.
+   - `src/rubin_prep.py` converts them to the NSC format.
+   - `src/run_rubin.sh` and `src/run_rubin_loop.sh` search them.
+   - `src/rubin_aggregate.py` gives the cuts and completeness;
+     `rubin_aggregate.py scr1` gives the scrambled control.
+   - `src/val_rubin_gg.py` is the Gonggong test.
+
+   The `lsst` field radius in `search_pixel.py` is 1.75°.
 
 Data access goes through the Astro Data Lab query manager (anonymous). The TAP
 endpoint was saturated during this work.
