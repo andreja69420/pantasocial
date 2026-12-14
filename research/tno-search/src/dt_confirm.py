@@ -13,11 +13,11 @@ import astropy.units as u
 
 PA, PB = sys.argv[1], sys.argv[2]
 C = pd.read_csv(f'{PA}_cand.csv')
-C = C[(C.snr >= 6.5) & (C.hmin > 0.3)].reset_index(drop=True)
+C = C[(C.snr >= 6.5) & (C.hmin > 0.3) & (~C.ghost if 'ghost' in C else True)].reset_index(drop=True)
 MA, MB = json.load(open(f'{PA}_meta.json')), json.load(open(f'{PB}_meta.json'))
 AB = np.array(MB['A']); NX, NY = MB['nx'], MB['ny']
 SB = pd.read_csv(f'{PB}_sci.csv'); WT = SB.wt.values; DTH = (SB.mjd.values - MB['tref']) * 24
-PSI = np.load(f'{PB}_psi.npy', mmap_mode='r'); KEEP = ~np.load(f'{PB}_mask.npy')
+PSI = np.load(f'{PB}_psi.npy', mmap_mode='r'); G = np.load(f'{PB}_g.npy').astype(np.float32)
 WB = WCS(fits.Header.fromtextfile(f'{PB}_ref.hdr'))
 c0 = WB.pixel_to_world_values(NX / 2, NY / 2)
 ec = SkyCoord(c0[0] * u.deg, c0[1] * u.deg).barycentrictrueecliptic
@@ -41,11 +41,11 @@ for r in C.itertuples():
             for k in range(len(PSI)):
                 xs, ys = x0 + int(round(vx * DTH[k])), y0 + int(round(vy * DTH[k]))
                 if H2 <= xs < NX - H2 and H2 <= ys < NY - H2:
-                    kp = KEEP[ys - H2:ys + H2 + 1, xs - H2:xs + H2 + 1]
+                    kp = G[ys - H2:ys + H2 + 1, xs - H2:xs + H2 + 1]
                     acc += PSI[k][ys - H2:ys + H2 + 1, xs - H2:xs + H2 + 1] * kp; aw += WT[k] * kp; ws += WT[k]
             if ws == 0:
                 continue
-            ok = aw > 0.5 * ws
+            ok = aw > 0.1 * ws
             sn = np.zeros_like(acc); sn[ok] = acc[ok] / np.sqrt(aw[ok])
             out = ok.copy(); out[H2 - 2 * H:H2 + 2 * H + 1, H2 - 2 * H:H2 + 2 * H + 1] = False
             if out.sum() < 1000:

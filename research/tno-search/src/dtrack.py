@@ -4,9 +4,10 @@ Every science exposure (z, r, VR) is resampled onto the first one's pixel grid a
 subtracted. The template is the median of the deepest exposures from nights at least 2 days away. The sharper
 of the two images is blurred with a Gaussian to match seeing, and a scale is fitted on bright stars. The
 difference is matched-filtered into a flux map with its own robust noise; values beyond 5 sigma in a single
-exposure are clipped. Pixels that are significant in the zero-velocity stack (variables, residuals of bright
-stars) are masked in every exposure, since a body moving 0.6"/h or more never stays put. Then the flux maps are
-summed along a grid of motions around the ecliptic direction (0.6-5"/h westward, +-1"/h across), the S/N peaks
+exposure are clipped. Each pixel gets its own variance factor from the scatter of its flux over the night
+(crowded-field noise is far from uniform), and pixels significant in the zero-velocity stack against that
+noise (variables, residuals of bright stars) are removed, since a body moving 0.6"/h or more never stays put.
+Then the inverse-variance weighted flux maps are summed along a grid of motions around the ecliptic direction (0.6-5"/h westward, +-1"/h across), the S/N peaks
 are merged, and each candidate gets a light curve along its own trajectory: the S/N from the median, from each
 half of the night and from each band. Synthetic movers (r = 21.5-24.5, injected into the raw exposures before
 anything else) measure the depth. The per-exposure flux maps live in a float16 memmap on disk, so memory stays
@@ -31,7 +32,6 @@ NINJ = int(sys.argv[4]) if len(sys.argv) > 4 else 0
 FIELD = (277.135, -28.30)
 BANDS = {'z': -0.45, 'r': 0.0, 'VR': 0.05}      # injected magnitude offsets from r
 NTPL = 15
-VARCUT = float(os.environ.get('DT_VARCUT', 3.0))    # mean-square per-exposure S/N in a time bin; 0 turns it off
 PEAK = float(os.environ.get('DT_PEAK', 5.5))
 EX = pd.read_csv(f'{S}/data/exposures_depth_all.csv')
 EX['night'] = np.floor(EX.mjd - 0.75).astype(int)
@@ -236,47 +236,55 @@ def stack(vx, vy, idx=None):
     return acc / np.sqrt(wsum)
 
 
-if not os.path.exists(f'{OUT}_mask.npy'):
-    st0 = stack(0, 0); n0 = robust_sd(st0[400:-400, 400:-400])
-    # variables: a fixed pixel whose per-exposure S/N scatters well above noise in at least 3 of 6 time bins.
-    # A body moving 0.6"/h or faster crosses any pixel within 2 bins, so it cannot mask itself.
+GF = f'{OUT}_g.npy'
+if not os.path.exists(GF):
+    # In a crowded field the difference images scatter several times more near stars than on sky, so one noise
+    # level per exposure is wrong for most pixels. Each pixel gets a variance factor: the median over 6 time bins
+    # of its mean-square per-exposure S/N. A body moving 0.6"/h or faster crosses a pixel within 2 bins, so it
+    # cannot raise the median. Pixels then carry inverse-variance weight instead of being masked outright;
+    # only residuals significant in the zero-velocity stack against their own noise are removed.
+    # a flux-map value of exactly 0 means no data (outside that exposure's footprint, or a bright-star core),
+    # so the mean square is over valid samples only; otherwise half-covered pixels would look quiet and get
+    # twice their proper weight
     tb = np.minimum((np.argsort(np.argsort(DTH)) * 6) // len(DTH), 5)
-    hot = np.zeros((NY, NX), np.uint8)
+    msq = np.zeros((6, NY, NX), np.float32); nv = np.zeros((NY, NX), np.float32)
     for b in range(6):
-        msq = np.zeros((NY, NX), np.float32); kk = np.nonzero(tb == b)[0]
+        kk = np.nonzero(tb == b)[0]; nb = np.zeros((NY, NX), np.float32)
         for k in kk:
-            a = np.clip(PSI[k].astype(np.float32) * SCI.sd.values[k], -5, 5); msq += a * a
-        hot += (msq / len(kk) > VARCUT).astype(np.uint8)
-    del msq
-    mask = binary_dilation(np.abs(st0 / n0) > 4, iterations=3)
-    var = binary_dilation(hot >= 3, iterations=2) if VARCUT > 0 else np.zeros_like(mask)
-    mask |= var
-    np.save(f'{OUT}_mask.npy', mask)       # applied when reading, so the flux maps stay intact for retuning
-    print(f'masked {mask.mean() * 100:.1f}% of pixels (static {np.mean(np.abs(st0 / n0) > 4) * 100:.1f}%, '
-          f'variable {var.mean() * 100:.1f}%)', flush=True)
-    del st0, hot
+            p = PSI[k].astype(np.float32); a = np.clip(p * SCI.sd.values[k], -5, 5); msq[b] += a * a; nb += p != 0
+        msq[b] /= np.maximum(nb, 1); nv += nb
+    v = gaussian_filter(np.median(msq, axis=0), 1.5); del msq, nb
+    st0 = stack(0, 0); n0 = robust_sd(st0[400:-400, 400:-400])
+    static = binary_dilation(np.abs(st0) > 4 * n0 * np.sqrt(np.clip(v, 0.7, None)), iterations=3)
+    g = 1 / np.clip(v, 0.7, None)
+    g[static | (v > 30) | (nv < 0.25 * len(PSI))] = 0
+    np.save(GF, g.astype(np.float16))
+    print(f'weights: {np.mean(g == 0) * 100:.1f}% of pixels removed (static {np.mean(static) * 100:.1f}%); variance factor '
+          f'median {np.median(v):.2f}, >2 for {np.mean(v > 2) * 100:.0f}%, >5 for {np.mean(v > 5) * 100:.0f}% of pixels; '
+          f'mean weight {g.mean():.2f}', flush=True)
+    del st0, static, v
 PSI = np.load(PSIF, mmap_mode='r')
-KEEP = ~np.load(f'{OUT}_mask.npy')
+G = np.load(GF).astype(np.float32)
 NY2, NX2 = NY // 2, NX // 2
-PBF = f'{OUT}_psib.npy'
+PBF = f'{OUT}_psibw.npy'
 if not os.path.exists(PBF):
     PB = np.lib.format.open_memmap(PBF + '.part', mode='w+', dtype=np.float16, shape=(len(PSI), NY2, NX2))
     for k in range(len(PSI)):
-        PB[k] = (PSI[k] * KEEP)[:NY2 * 2, :NX2 * 2].astype(np.float32).reshape(NY2, 2, NX2, 2).mean(axis=(1, 3))
+        PB[k] = (PSI[k] * G)[:NY2 * 2, :NX2 * 2].astype(np.float32).reshape(NY2, 2, NX2, 2).mean(axis=(1, 3))
     PB.flush(); del PB; os.replace(PBF + '.part', PBF)
 PB = np.load(PBF, mmap_mode='r')
-KB = KEEP[:NY2 * 2, :NX2 * 2].astype(np.float32).reshape(NY2, 2, NX2, 2).mean(axis=(1, 3))
+KB = G[:NY2 * 2, :NX2 * 2].reshape(NY2, 2, NX2, 2).mean(axis=(1, 3))
 
 
 def stack_b(vx, vy):
-    # S/N from the exposures that actually contribute at each pixel: masked pixels carry no weight
+    # inverse-variance stack: psi * g = flux / variance, and aw is the summed inverse variance at each pixel
     acc = np.zeros((NY2, NX2), np.float32); aw = np.zeros((NY2, NX2), np.float32)
     for k in range(len(PB)):
         dx, dy = int(round(vx * DTH[k] / 2)), int(round(vy * DTH[k] / 2))
         ya, yb, xa, xb = max(0, -dy), min(NY2, NY2 - dy), max(0, -dx), min(NX2, NX2 - dx)
         acc[ya:yb, xa:xb] += PB[k][ya + dy:yb + dy, xa + dx:xb + dx]
         aw[ya:yb, xa:xb] += WT[k] * KB[ya + dy:yb + dy, xa + dx:xb + dx]
-    ok = aw > 0.5 * WT.sum()
+    ok = aw > 0.1 * WT.sum()
     sn = np.zeros_like(acc); sn[ok] = acc[ok] / np.sqrt(aw[ok])
     return sn, ok
 

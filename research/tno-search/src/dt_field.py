@@ -1,14 +1,16 @@
 """Shift-and-stack search of the whole 2019 bulge field, one DECam CCD at a time: search night A with synthetic
 objects, search night B carrying the same synthetic objects, test every night-A candidate on night B, then free
-the disk (raw CCD frames ~14 GB and flux maps ~6 GB per CCD) before the next CCD. The next CCD's night-A frames
-download in the background meanwhile. One summary line per CCD goes to dt/field.log.
+the disk (raw CCD frames ~14 GB and flux maps ~6 GB per CCD) before the next CCD. A CCD with a night-A candidate
+that reappears on night B at S/N >= 6 also gets night C searched and the candidate tested there with the motion
+fixed by nights A and B (dt_confirm3.py). The next CCD's night-A frames download in the background meanwhile.
+One summary line per CCD goes to dt/field.log.
 usage: dt_field.py [ccd,ccd,...]"""
 import os, sys, glob, json, time, shutil, subprocess, threading
 import pandas as pd
 
 S = '/tmp/claude-0/s/059102681848/scratchpad'
 T, DL, PY = f'{S}/tno', f'{S}/data/dl_dt', f'{S}/venv/bin/python'
-A, B, NINJ = 58663, 58664, 40
+A, B, C, NINJ, SMIN_B = 58663, 58664, 58665, 40, 6.0
 CCDS = [int(c) for c in sys.argv[1].split(',')] if len(sys.argv) > 1 else [c for c in range(1, 63) if c not in (2, 61)]
 LOG = f'{T}/dt/field.log'
 
@@ -66,18 +68,35 @@ def summary(ccd):
     try:
         R = pd.read_csv(f'{pb}_confirm.csv')
         ri, rn = R[R.injected], R[~R.injected]
-        out['conf'] = f'injected confirmed {int(ri.confirmed.sum())}/{len(ri)}, real confirmed {int(rn.confirmed.sum())}/{len(rn)}'
-        out['n_real'] = int(rn.confirmed.sum())
+        out['conf'] = (f'night B: injected {int((ri.snr_B >= SMIN_B).sum())}/{len(ri)}, '
+                       f'not injected {int((rn.snr_B >= SMIN_B).sum())}/{len(rn)} at S/N >= {SMIN_B:g}')
+        out['n_real'] = int((rn.snr_B >= SMIN_B).sum())
     except Exception as e:
         out['conf'], out['n_real'] = f'n/a ({type(e).__name__})', 0
     return out
+
+
+def night_c(ccd):
+    pa, pb, pc = f'dt/f{A}_{ccd}', f'dt/f{B}_{ccd}', f'dt/f{C}_{ccd}'
+    rc = run(['dtrack.py', str(C), str(ccd), pc, str(NINJ)], {'DT_INJ_FROM': pa}, f'{T}/{pc}.log')
+    if rc != 0 or not os.path.exists(f'{T}/{pc}_sci.csv'):
+        return f'night {C} failed (rc {rc})', 0
+    drop_science(ccd, C)
+    run(['dt_confirm3.py', pa, pb, pc, str(SMIN_B)], {}, f'{T}/dt/f_confirm3_{ccd}.log')
+    try:
+        O = pd.read_csv(f'{T}/{pc}_confirm3.csv')
+        oi, on = O[O.injected], O[~O.injected]
+        return (f'night C: injected {int(oi.confirmed3.sum())}/{len(oi)}, not injected {int(on.confirmed3.sum())}/{len(on)}',
+                int(on.confirmed3.sum()))
+    except Exception as e:
+        return f'night C n/a ({type(e).__name__})', 0
 
 
 def cleanup(ccd, keep_maps):
     for f in glob.glob(f'{DL}/*_{ccd}.fits'):
         os.remove(f)
     if not keep_maps:
-        for n in (A, B):
+        for n in (A, B, C):
             for f in glob.glob(f'{T}/dt/f{n}_{ccd}_*.npy'):
                 os.remove(f)
 
@@ -115,10 +134,14 @@ for i, ccd in enumerate(todo):
     drop_science(ccd, B)
     run(['dt_confirm.py', pa, pb], {}, f'{T}/dt/f_confirm_{ccd}.log')
     s = summary(ccd)
-    keep = s['n_real'] > 0 and free_gb() > 26
-    cleanup(ccd, keep)
-    log(f'CCD {ccd} done: A {s["A"]}; B {s["B"]}; {s["conf"]}; {(time.time() - t0) / 60:.0f} min'
-        + ('; flux maps kept' if keep else ''))
+    c_txt, n3 = '', 0
     if s['n_real'] > 0:
-        log(f'  CCD {ccd}: {s["n_real"]} night-A candidates reappear on night B -> see dt/f_confirm_{ccd}.log')
+        c_txt, n3 = night_c(ccd)
+        c_txt = '; ' + c_txt
+    keep = n3 > 0 and free_gb() > 26
+    cleanup(ccd, keep)
+    log(f'CCD {ccd} done: A {s["A"]}; B {s["B"]}; {s["conf"]}{c_txt}; {(time.time() - t0) / 60:.0f} min'
+        + ('; flux maps kept' if keep else ''))
+    if n3 > 0:
+        log(f'  THREE-NIGHT CANDIDATE: CCD {ccd}: {n3} -> see dt/f_confirm3_{ccd}.log')
 log('FIELD DONE')

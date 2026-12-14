@@ -18,7 +18,7 @@ def vet(OUT):
     M = json.load(open(f'{OUT}_meta.json')); A = np.array(M['A']); NX, NY = M['nx'], M['ny']
     SCI = pd.read_csv(f'{OUT}_sci.csv'); WT = SCI.wt.values; DTH = (SCI.mjd.values - M['tref']) * 24
     PSI = np.load(f'{OUT}_psi.npy', mmap_mode='r'); E = np.arange(len(PSI))
-    KEEP = ~np.load(f'{OUT}_mask.npy')
+    G = np.load(f'{OUT}_g.npy').astype(np.float32)
     W0 = WCS(fits.Header.fromtextfile(f'{OUT}_ref.hdr'))
     P = pd.read_csv(f'{OUT}_peaks.csv')
     P = P[P.snr >= CUT['snr'] - 1.0].reset_index(drop=True)
@@ -28,49 +28,64 @@ def vet(OUT):
     def lc(x, y, vx, vy):
         X = np.rint(x + vx * DTH).astype(int); Y = np.rint(y + vy * DTH).astype(int)
         ok = (X >= 0) & (X < NX) & (Y >= 0) & (Y < NY)
-        ok[ok] = KEEP[Y[ok], X[ok]]
-        v = np.zeros(len(E), np.float32)
-        v[ok] = PSI[E[ok], Y[ok], X[ok]]
-        return v                                            # psi = flux / sd^2
+        v, w = np.zeros(len(E), np.float32), np.zeros(len(E), np.float32)
+        g = G[Y[ok], X[ok]]
+        v[ok] = PSI[E[ok], Y[ok], X[ok]] * g                # flux / variance
+        w[ok] = WT[ok] * g                                  # inverse variance
+        return v, w
 
-    def snr(v, sel=None):
-        used = v != 0 if sel is None else (v != 0) & sel
-        return v[used].sum() / np.sqrt(WT[used].sum()) if used.sum() > 5 else np.nan
+    def snr(vw, sel=None):
+        v, w = vw
+        used = w > 0 if sel is None else (w > 0) & sel
+        return v[used].sum() / np.sqrt(w[used].sum()) if used.sum() > 5 else np.nan
 
     rows = []
     for r in P.itertuples():
         best = None
         for dx in (-1, 0, 1):
             for dy in (-1, 0, 1):
-                v = lc(r.x + dx, r.y + dy, r.vx, r.vy); s = snr(v)
+                vw = lc(r.x + dx, r.y + dy, r.vx, r.vy); s = snr(vw)
                 if best is None or (np.isfinite(s) and s > best[0]):
-                    best = (s, r.x + dx, r.y + dy, v)
-        s, x, y, v = best
-        used = v != 0
+                    best = (s, r.x + dx, r.y + dy, vw)
+        s, x, y, vw = best
+        v, w = vw
+        used = w > 0
         if not np.isfinite(s) or used.sum() < 20:
             continue
-        F = v[used].sum() / WT[used].sum()
+        F = v[used].sum() / w[used].sum()
         chi = 0.0
         for k in range(6):
             m = used & (tb == k)
             if m.sum() >= 3:
-                chi += (v[m].sum() / WT[m].sum() - F) ** 2 * WT[m].sum()
+                chi += (v[m].sum() / w[m].sum() - F) ** 2 * w[m].sum()
         off = []
         for du, dw in ((0.75, 0), (-0.75, 0), (0, 0.75), (0, -0.75)):
             vx2, vy2 = np.array([r.vx, r.vy]) + A @ np.array([du, dw])
             off.append(snr(lc(x, y, vx2, vy2)))
-        h1, h2 = snr(v, half), snr(v, ~half)
+        h1, h2 = snr(vw, half), snr(vw, ~half)
         d = dict(x=x, y=y, u=r.u, w=r.w, vx=r.vx, vy=r.vy, snr_search=r.snr, snr=s / r.norm, n_used=int(used.sum()),
                  chi2r=chi / 5 / r.norm ** 2, vspec=np.nanmax(off) / s if np.isfinite(off).any() else np.nan,
                  h1=h1 / r.norm, h2=h2 / r.norm, mag=25 - 2.5 * np.log10(F) if F > 0 else np.nan, norm=r.norm)
         for b in ('z', 'r', 'VR'):
-            d[f'snr_{b}'] = snr(v, SCI['filter'].values == b) / r.norm
+            d[f'snr_{b}'] = snr(vw, SCI['filter'].values == b) / r.norm
         ra, de = W0.pixel_to_world_values(x, y); d['ra'], d['dec'] = float(ra), float(de)
         rows.append(d)
     R = pd.DataFrame(rows)
     R['hmin'] = np.minimum(R.h1, R.h2) / (R.snr / np.sqrt(2))
-    # bright movers show extra bin scatter from the per-exposure 5-sigma clip, so the chi-square allowance grows with S/N
-    R['good'] = (R.snr >= CUT['snr']) & (R.chi2r < CUT['chi2r'] + CUT['chi2f'] * R.snr ** 2) & (R.vspec < CUT['vspec']) & (R.hmin > CUT['hmin'])
+    # a bright mover also peaks, more weakly, at neighbouring motions a few arcsec away; keep only the strongest
+    # peak within 40 px so those side-lobes neither pass as candidates nor match each other between nights
+    R = R.sort_values('snr', ascending=False).reset_index(drop=True)
+    ghost, kept = np.zeros(len(R), bool), []
+    for i in range(len(R)):
+        if any(np.hypot(R.x[i] - R.x[j], R.y[i] - R.y[j]) < 40 for j in kept):
+            ghost[i] = True
+        else:
+            kept.append(i)
+    R['ghost'] = ghost
+    # the per-exposure 5-sigma clip flattens a bright mover's profile, which adds bin scatter and keeps more signal at
+    # neighbouring motions, so the chi-square and motion-specificity allowances grow with S/N
+    vlim = np.minimum(CUT['vspec'] + 0.01 * np.maximum(R.snr - 12, 0), 0.85)
+    R['good'] = (R.snr >= CUT['snr']) & (R.chi2r < CUT['chi2r'] + CUT['chi2f'] * R.snr ** 2) & (R.vspec < vlim) & (R.hmin > CUT['hmin']) & ~R.ghost
     R['night'], R['ccd'], R['tref'] = M['night'], M['ccd'], M['tref']
     R['injected'] = False
     if os.path.exists(f'{OUT}_inj.csv'):

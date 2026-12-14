@@ -7,10 +7,12 @@ and about 110 au that nobody has catalogued yet.
 ## Status
 
 **No new object found so far.** The searches are still running. As of
-2026-12-14 07:10 UTC, the ZTF bulge is done (179 patches), the ZTF anticenter
-has finished 105 of 404 patches, and DECam has finished 32 of 57 dense bulge
-patches. `candidate_log.md` lists every track that reached review and why it
-was rejected.
+2026-12-14 09:17 UTC, the ZTF bulge is done (179 patches), the ZTF anticenter
+has finished 125 of 404 patches, and DECam has finished 56 of 57 dense bulge
+patches (the last one, lost to an out-of-memory kill, is being rerun). The
+shift-and-stack search of the 2019 bulge time series (below) passed its pilot
+and is running over the whole field, one CCD at a time. `candidate_log.md`
+lists every track that reached review and why it was rejected.
 
 **The search recovered Quaoar on its own.** Quaoar (50000) is a known body
 about 43 au away. The ZTF search linked it in 2019, 2025 and 2026, with fit
@@ -85,6 +87,60 @@ passes triage now gets this verdict automatically (`src/stack_vet_nsc.py`,
 called from `src/triage_nsc.py`). The 4-detection tracks shelved as chance-level
 are being tested the same way (`src/stack_queue.py`): this is the one test that
 can pick out a body caught only once a night.
+
+**Shift-and-stack search of the 2019 bulge time series.** In 2019 DECam observed
+one bulge field (RA 277.13°, Dec −28.30°, about 5° from the ecliptic and near
+opposition) 130–180 times a night on several nights. A body too faint to be
+detected in any single exposure can still show up when the exposures are
+shifted along its motion and added. `src/dtrack.py` does this for one CCD and
+one night:
+
+- Every z, r and VR exposure is resampled onto one pixel grid. A template made
+  from the deepest exposures of nights at least 2 days away is matched in
+  seeing and subtracted, and the difference is matched-filtered into a flux map
+  (stored as float16 on disk, so memory stays near 1 GB).
+- Crowded-field noise is far from uniform: near stars the difference images
+  scatter several times more than on sky (more than 2× for about 35% of pixels
+  in the pilot CCD). Each pixel gets its own variance from the median, over six
+  time bins, of its scatter during the night. A moving body crosses a pixel
+  within two bins, so it can't raise that median. Pixels are then weighted by
+  inverse variance instead of being masked. An earlier version masked noisy
+  pixels outright: it removed 39–40% of the CCD and recovered 27 and 20 of 40
+  synthetic bodies on the two pilot nights, against 33 and 31 now.
+- The weighted maps are summed over 162 motions (0.6–5″/h westward along the
+  ecliptic, ±1″/h across), and every peak gets a light curve along its own
+  path. Cuts: S/N ≥ 7, consistent flux across six time bins, signal from both
+  halves of the night, and a sharp motion (the S/N must drop at motions
+  0.75″/h off). Only the strongest peak within 10″ is kept, because a bright
+  body also peaks more weakly at neighbouring motions.
+- `src/dt_confirm.py` carries each night-A candidate a day forward on its
+  measured motion and stacks night B around the prediction.
+  `src/dt_confirm3.py` uses the night-A and night-B positions to fix the motion
+  and tests night C in a small box. `src/dt_field.py` runs all of this CCD by
+  CCD over the field with 40 synthetic bodies per CCD (r = 21.5–24.5, added to
+  the raw pixels before anything else), and frees about 20 GB of disk after
+  each CCD.
+
+Pilot on CCD 28, nights of 2019 June 23/24 and 24/25 (`results/shiftstack_ccd28_*.csv`):
+
+| | Night 1 | Night 2 |
+|---|---|---|
+| Synthetic bodies passing all cuts | 33 of 40 | 31 of 40 |
+| r 21.5–23.5 | 25 of 26 | 22 of 26 |
+| r 23.5–24.5 | 8 of 14 | 9 of 14 |
+| False candidates passing all cuts | 0 | 0 |
+
+32 of the 35 synthetic night-1 candidates reappear on night 2 at S/N ≥ 6.
+Night-1 candidates that aren't synthetic reach S/N ≈ 2 there (the highest of
+46 in the earlier masked run was 5.75), so S/N ≥ 6 on the second night plus a
+third night is the bar for a real body. A single exposure reaches r ≈ 22.6 at
+5σ. The stack finds bodies about 1.5–2 magnitudes fainter, in a field that wide TNO
+surveys avoid because of the crowding.
+
+The first pass at the cross-night test also caught one false match worth
+recording. A strong "two-night candidate" (S/N 8.1, then 8.9) was a weaker
+peak of a bright synthetic body at a neighbouring motion, matched on both
+nights. The 10″ strongest-peak rule above removes such peaks.
 
 ## Where I'm looking, and why there
 
