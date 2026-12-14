@@ -12,7 +12,8 @@ has finished 136 of 404 patches, all 57 dense DECam bulge patches are done,
 and the DECam ecliptic fields have recovered five known TNOs on their own
 (`candidate_log.md`). The shift-and-stack search of the 2019 bulge time series
 (below) passed its pilot and is running over the whole field, one CCD at a
-time: 4 of 58 CCDs done, nothing unknown yet. Its pace is set by the NOIRLab
+time: 5 of 58 CCDs done, nothing unknown yet. A second, deeper field from 2015 passed its pilot and started
+its whole-field run. Its pace is set by the NOIRLab
 cutout service, which slowed from about 54 to 1–5 CCD frames a minute today. `candidate_log.md`
 lists every track that reached review and why it was rejected.
 
@@ -147,6 +148,7 @@ and 61 are dead):
 | 1 | 34 of 40 | 32 of 40 | 35 of 38 | none |
 | 3 | 34 of 40 | 33 of 40 | 34 of 35 | none |
 | 4 (70% of exposures) | 30 of 40 | 33 of 40 | 27 of 30 | none |
+| 5 (70%) | 31 of 40 | 35 of 40 | 31 of 32 | none |
 
 From CCD 4 on, each night uses its deepest 70% of exposures (`DT_KEEP=0.7`,
 about 127 instead of 181). Downloads, not computing, set the pace while the
@@ -155,6 +157,28 @@ depth, which loses roughly 14% of bodies per CCD, against 30% fewer frames to
 fetch. The 8.9-hour span of the night is kept. At the faint end (r 24.0–24.5), synthetic bodies are found 5 of
 18 times on CCD 4 with 70% of exposures, against 13 of 26 on CCDs 1 and 3 with all of them: not yet a
 significant difference, and tallied as more CCDs finish.
+
+**Second field: the 2015 g-band time series.** DECam also observed one field at RA 135.76°, Dec −2.38° 132–153
+times a night (70–80 s in g) on 8 consecutive nights in January 2015. It is 18° from the ecliptic, where TNOs are
+sparser, but uncrowded, and a single exposure reaches g ≈ 24.2 (r ≈ 23.5 for TNO colours). Pilot on CCD 28,
+nights of 2015 January 17/18 and 18/19 (`src/gfield_pilot.sh`, `results/shiftstack_gfield_ccd28_*.csv`):
+
+| | Night 1 | Night 2 |
+|---|---|---|
+| Synthetic bodies passing all cuts | 30 of 40 | 25 of 40 |
+| r 22.5–24.5 | 24 of 25 | 21 of 25 |
+| r 24.5–25.0 | 3 of 5 | 2 of 5 |
+| r 25.0–25.5 | 3 of 10 | 2 of 10 |
+| False candidates passing all cuts | 0 | 0 |
+
+29 of the 30 synthetic bodies that passed night 1 reappear on night 2. None of the 15 other night-1 peaks does
+(the highest reaches S/N 4.4). Completeness falls to half near r ≈ 25.0, about 0.7 mag deeper than in the bulge
+and fainter than Rubin's single visits. The whole field is now running alongside the bulge (`src/gfield_run.sh`,
+all exposures, third night January 19/20).
+
+The pilot first downloaded nothing usable. DECam's CCDs 2 and 61 were dead in 2015, and the processed files then
+leave them out, so the cutout service's extension 28 held CCD 29. `src/dtrack.py` now reads the CCD number in each
+reply and corrects the extension.
 
 The first pass at the cross-night test also caught one false match worth
 recording. A strong "two-night candidate" (S/N 8.1, then 8.9) was a weaker
