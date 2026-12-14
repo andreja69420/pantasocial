@@ -153,7 +153,7 @@ about 127 instead of 181). Downloads, not computing, set the pace while the
 cutout service is slow. On the depth list this costs about 0.10 mag of stack
 depth, which loses roughly 14% of bodies per CCD, against 30% fewer frames to
 fetch. The 8.9-hour span of the night is kept. At the faint end (r 24.0–24.5), synthetic bodies are found 5 of
-18 times on CCD 4 with 70% of exposures, against 13 of 26 on CCDs 1, 3 and 28 with all of them: not yet a
+18 times on CCD 4 with 70% of exposures, against 13 of 26 on CCDs 1 and 3 with all of them: not yet a
 significant difference, and tallied as more CCDs finish.
 
 The first pass at the cross-night test also caught one false match worth
