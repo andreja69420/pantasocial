@@ -13,6 +13,7 @@ STEP40 = float(os.environ.get('TNO_STEP40', 1.0))
 RMS_MAX = float(os.environ.get('TNO_RMS', 0.6)); MIN_N = int(os.environ.get('TNO_MINN', 4))
 DT_MIN = float(os.environ.get('TNO_DTMIN', 4.0))
 SCREEN = float(os.environ.get('TNO_SCREEN', 1.2))     # arcsec; 0 turns the line screen off
+MIN_DET = int(os.environ.get('TNO_MINDET', 0))   # if set, a track needs this many detections or nights (dense DECam fields)
 TOL_POS = float(os.environ.get('TNO_TOLPOS', 25.0)); TOL_VEL = float(os.environ.get('TNO_TOLVEL', 300.0))
 DET = None
 NSC_PIX = [int(x) for x in os.environ.get('TNO_NSC_PIX', '').split(',') if x]
@@ -52,6 +53,56 @@ def block(c):
     return DET[DET.pix.isin(pixs)]
 
 
+def search_window(w, s0, lam0, bet0, c, grid):
+    """Every accepted track in one window w (detections on nights s0 .. s0+W, index reset)."""
+    tref = s0 + W / 2
+    seen = {}
+    for d in grid:
+        for idx in tl.link_window(w, d, lam0, bet0, tref, min_nights=MIN_N, dt_min=DT_MIN, dt_max=W,
+                                  tol_pos=TOL_POS, tol_vel=TOL_VEL):
+            key = tuple(np.sort(idx).tolist())     # ids are unique, so row positions identify the cluster
+            seen.setdefault(key, []).append(d)
+    kept = sorted(seen, key=len, reverse=True)
+    found = []; tried = set(); res = []
+    for kk in kept:
+        ds = seen[kk]; d0 = float(np.median(ds))
+        idx = np.array(kk)
+        idx = tl.prefit(w, idx, d0, lam0, bet0, MIN_N)
+        if idx is None:
+            continue
+        if MIN_DET and len(idx) < MIN_DET and len(np.unique(w.night.values[idx])) < MIN_DET:
+            continue
+        # many clusters reduce to the same detections; the line screen removes most chance alignments before the
+        # slow orbit fit (synthetic DECam objects and Quaoar in ZTF stay below 0.5")
+        key = (tuple(tl.thin(w, idx).tolist()), round(d0, 1))
+        if key in tried:
+            continue
+        tried.add(key)
+        if SCREEN and tl.screen_line(w, idx, d0, lam0, bet0, MIN_N, tol=SCREEN) is None:
+            continue
+        f = tl.fit_clip(w, idx, d0, RMS_MAX, MIN_N)
+        if f is None:
+            continue
+        rms, X, V, t0f, idx2, rr = f
+        if MIN_DET and len(idx2) < MIN_DET and len(np.unique(w.night.values[idx2])) < MIN_DET:
+            continue
+        r = np.linalg.norm(X); v2 = (V ** 2).sum()
+        energy = v2 / 2 - ob.GM / r
+        if not (20 < r < 160) or energy >= 0:
+            continue
+        el = ob.elements(X, V)
+        sub = w.iloc[idx2]
+        sid = set(sub.id)
+        if any(len(sid & f) >= 0.5 * len(sid) for f in found):
+            continue
+        found.append(sid)
+        res.append(dict(center=c, win=int(s0), d0=d0, nd=len(ds), r=r, rms=rms, n=len(idx2),
+                        nights=sub.night.nunique(), arc=sub.mjd.max() - sub.mjd.min(),
+                        ra=sub.ra.mean(), dec=sub.dec.mean(), mjd0=sub.mjd.min(),
+                        a=el[0], e=el[1], inc=el[2], ids=';'.join(sub.id.values)))
+    return res
+
+
 def run_center(c):
     t0 = time.time()
     B = block(c)
@@ -68,47 +119,7 @@ def run_center(c):
             k += 1; continue
         nwin += 1
         w = B[(B.night >= s0) & (B.night < s0 + W)].reset_index(drop=True)
-        tref = s0 + W / 2
-        seen = {}
-        for d in grid:
-            for idx in tl.link_window(w, d, lam0, bet0, tref, min_nights=MIN_N, dt_min=DT_MIN, dt_max=W,
-                                      tol_pos=TOL_POS, tol_vel=TOL_VEL):
-                key = tuple(np.sort(idx).tolist())     # ids are unique, so row positions identify the cluster
-                seen.setdefault(key, []).append(d)
-        kept = sorted(seen, key=len, reverse=True)
-        found = []; tried = set()
-        for kk in kept:
-            ds = seen[kk]; d0 = float(np.median(ds))
-            idx = np.array(kk)
-            idx = tl.prefit(w, idx, d0, lam0, bet0, MIN_N)
-            if idx is None:
-                continue
-            # many clusters reduce to the same detections; the line screen removes most chance alignments before the
-            # slow orbit fit (synthetic DECam objects and Quaoar in ZTF stay below 0.5")
-            key = (tuple(tl.thin(w, idx).tolist()), round(d0, 1))
-            if key in tried:
-                continue
-            tried.add(key)
-            if SCREEN and tl.screen_line(w, idx, d0, lam0, bet0, MIN_N, tol=SCREEN) is None:
-                continue
-            f = tl.fit_clip(w, idx, d0, RMS_MAX, MIN_N)
-            if f is None:
-                continue
-            rms, X, V, t0f, idx2, rr = f
-            r = np.linalg.norm(X); v2 = (V ** 2).sum()
-            energy = v2 / 2 - ob.GM / r
-            if not (20 < r < 160) or energy >= 0:
-                continue
-            el = ob.elements(X, V)
-            sub = w.iloc[idx2]
-            sid = set(sub.id)
-            if any(len(sid & f) >= 0.5 * len(sid) for f in found):
-                continue
-            found.append(sid)
-            res.append(dict(center=c, win=int(s0), d0=d0, nd=len(ds), r=r, rms=rms, n=len(idx2),
-                            nights=sub.night.nunique(), arc=sub.mjd.max() - sub.mjd.min(),
-                            ra=sub.ra.mean(), dec=sub.dec.mean(), mjd0=sub.mjd.min(),
-                            a=el[0], e=el[1], inc=el[2], ids=';'.join(sub.id.values)))
+        res += search_window(w, s0, lam0, bet0, c, grid)
         k = np.searchsorted(nights, s0 + STEP)
     return c, res, nwin, time.time() - t0
 

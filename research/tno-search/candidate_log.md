@@ -11,6 +11,21 @@
 | DECam bulge, 9242 track 1 | RA 255.47, Dec −29.35, 2018 Mar–May, 30.4 au fit | unconfirmed, not credible | the r-band detection has FWHM 0.2" (a cosmic ray) and is 1.5 mag too bright; the other three are at the image limit (z ≈ 21.0); no known object nearby; too few deep exposures to test further |
 | ZTF bulge, 8100 (tracks 28–36) | RA 280.8–281.5, Dec −14.9, 2025 Apr–May (7 nights) and 2026 Jul–Aug (up to 16 nights) | **known: (50000) Quaoar** | JPL Small-Body Identification puts Quaoar 0.1–0.2" from the detections (V = 18.9). The search linked it in both seasons with fit residuals of 0.09–0.13" and inclination 8.0°, Quaoar's own. This is the end-to-end check: a real distant object in the crowded bulge comes out of the search |
 | ZTF bulge, 8097 (track 44) | RA 272.0, Dec −15.3, 2019 Jun, 4 nights | probably Quaoar (JPL check pending) | lies on Quaoar's path seven years earlier, V = 18.9, inclination 8.0° |
+| DECam bulge, 8993 (23 tracks) | RA 276.7–277.8, Dec −27.4 to −28.5, 2019 Jun–Jul (one 60-day window) | rejected or untestable | all 23 have exactly 4 detections on 4 nights at V ≈ 20.5–21.8 (the image limit), with orbits up to e = 0.99 and i = 139°. 7 fail the missing-nights test against other DECam exposures within ±60 d (p 0.04 to 1e-6). The other 16 had no other DECam coverage and cannot be tested; a false-alarm control on the same window decides how to treat them |
+
+## DECam bulge: chance alignments (control, 2026-12-14)
+
+Every DECam bulge track so far (37 from patches 8993, 9506, 9118 and 8991) has exactly 4 detections on 4 nights, at
+V ≈ 21–21.8, the image limit. To measure the chance rate, `control_window.py` reran the densest window
+(patch 8993, 2019 Jun–Jul, 39,046 detections on 12 nights) with the busiest night's timestamps moved 2 days
+earlier. Positions and coverage stay the same, but no real body could link through that night. The control gave
+**29 tracks against 23 real**, all with 4 detections and the same rms (median 0.25″ vs 0.22″) and the same share
+of inclinations above 40° (10 of 29 vs 10 of 37). So these tracks occur at the rate chance predicts, and none is
+evidence of a body. Real bodies in DECam bulge data are seen in several exposures a night (every linkable
+synthetic body had 8 or more detections), and the control made no track with more than 4. From here on, only
+DECam bulge tracks with 5+ detections or 5+ nights are reviewed (`triage_nsc.py`); 4-detection tracks go to
+`nsc_noise.txt`. The limitation: a body caught exactly once on each of 4 nights in these fields can't be told
+from chance.
 
 ## What the Quaoar recovery changed
 
@@ -24,3 +39,17 @@
    With that rule Quaoar gets p = 0.08. The object at RA 257.47, Dec −19.44 (2026 Apr–Jun) stays rejected with
    p ≈ 5e-8: 19 alert-producing nights inside its arc, none with a detection. JPL knows no object there either.
    Tracks are now auto-rejected only below p = 1e-4 (`triage_ztf.py`).
+
+## ZTF bulge: finished 2026-12-13 ~23:55 UTC
+
+179 patches, 244 tracks (including duplicates from neighbouring patches and overlapping windows).
+118 tracks were rejected at alert level (artifacts with drb < 0.5, fast movers, inconsistent brightness). Of the
+126 that passed, 114 are Quaoar, found in 2019, 2025 and 2026. The other 12 are one object at RA 257.47,
+Dec −19.44, which fails the missing-nights test. **No new object in the ZTF bulge.** Pluto (V ≈ 14.4)
+was never inside the downloaded patches (RA 290–309°, Dec −21.5 to −23.6, in 2018–2026), so it is not a test here.
+
+## ZTF anticenter (running)
+
+| Source | Where / when | Verdict | Why |
+|---|---|---|---|
+| ZTF anticenter, 2652 (track 10) | RA 81.36, Dec +33.11, 2019 Dec, 6 nights, fit 36.7 au, i = 14.7° | **known: (84922) 2003 VS2** | JPL match; a plutino at V ≈ 19.7, near ZTF's limit. Second real object recovered without help |

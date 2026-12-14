@@ -13,6 +13,7 @@ if not os.path.exists(vf):
 V = pd.read_csv(vf); T = pd.read_csv(tf)
 seen = set(open('triage_seen.txt').read().split('\n')) if os.path.exists('triage_seen.txt') else set()
 known_names = set(l.split()[0] for l in open('known_tracks.txt')) if os.path.exists('known_tracks.txt') else set()
+known_ids = dict(l.split() for l in open('known_ids.txt') if l.strip()) if os.path.exists('known_ids.txt') else {}
 env = dict(os.environ)
 if 'ztf_ac' in tf:
     env['TNO_ZTF_DIR'] = '../data/ztf_ac'
@@ -24,10 +25,19 @@ for r in V.itertuples():
         continue
     desc = (f'{tf} {r.track} ctr {r.center} RA {r.ra:.3f} Dec {r.dec:.3f} mjd0 {r.mjd0:.1f} nights {r.nights} r {r.r:.1f} '
             f'a {r.a:.1f} e {r.e:.2f} i {r.inc:.1f} drbmin {r.drb_min:.2f} V {r.v_med:.1f}')
-    jk = subprocess.run([PY, '-I', 'jpl_known.py', tf, str(r.track)], capture_output=True, text=True, env=env).stdout.strip().split('\n')[-1]
+    ids = T.ids[r.track].split(';')
+    prev = [known_ids[i] for i in ids if i in known_ids]
+    if len(prev) >= 0.5 * len(ids):       # mostly alerts already matched to a known object: no need to ask JPL again
+        jk = f'KNOWN {max(set(prev), key=prev.count)} (shares alerts with an earlier JPL match)'
+    else:
+        jk = subprocess.run([PY, '-I', 'jpl_known.py', tf, str(r.track)], capture_output=True, text=True, env=env).stdout.strip().split('\n')[-1]
     if jk.startswith('KNOWN'):
         name = jk.split()[1]
         open('known_tracks.txt', 'a').write(f'{name} {desc}\n')
+        with open('known_ids.txt', 'a') as fh:
+            for i in ids:
+                if i not in known_ids:
+                    fh.write(f'{i} {name}\n'); known_ids[i] = name
         if name not in known_names:
             print(f'KNOWN OBJECT RECOVERED: {name} :: {desc}', flush=True); known_names.add(name)
     else:

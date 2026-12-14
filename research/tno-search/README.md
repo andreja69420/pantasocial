@@ -30,6 +30,16 @@ Quaoar also exposed two faults in the automatic vetting, now fixed:
   Dec −19.44) still fails at p ≈ 5×10⁻⁸. Tracks are auto-rejected only below
   10⁻⁴ (`src/triage_ztf.py`).
 
+**DECam chance alignments.** In the dense bulge, 4-detection DECam tracks occur
+at the rate chance predicts. A control reran the densest window with one
+night's timestamps moved 2 days, so no real body could link through it. It gave
+29 tracks against 23 real, with the same fit residuals and inclinations
+(`src/control_window.py`, `results/control_8993_58663_t0.csv`). Real bodies there
+are seen several times a night: every linkable synthetic body had at least 8
+detections. So the bulge run now keeps only tracks with 5 or more detections or
+nights (`TNO_MINDET=5`). A body seen exactly once on each of 4 nights can't be
+told from chance in these fields.
+
 **DECam speed.** Some DECam windows in the bulge produce close to a million
 candidate clusters. That had stalled two patches for hours. Two fixes, both
 checked before use:
