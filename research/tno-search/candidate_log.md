@@ -42,6 +42,15 @@ the limit is z ≈ 22.4.
 |---|---|---|---|
 | DECam bulge, 9250 track 37 (= 9122 track 38) | RA 277.63, Dec −28.34, 2019 Jun 30 – Aug 15; 5 detections on 4 nights; fit 43 au, a = 39, e = 0.22, i = 50°, rms 0.33″ | **rejected** (pixel level) | Unknown to JPL, so it was tested in the pixels. Night 2019 Jul 2, z band, 53 exposures over 7.2 h, the track's own 2 left out: the stack along the path gives **−1.3σ**; the injected z = 20.86 source gives **+11.7σ**. A second night (2019 Aug 1) rejects it independently: r stack 0.0σ (injected r = 21.82: +12.0σ, 29 exposures), z stack −0.4σ (injected: +24.0σ, 60 exposures). The two own detections are real flux in their single exposures (z 20.7 and 21.5 in the differences), but nothing follows the orbit through the night's other exposures. Earlier signs agreed: the two r-band nights pull the fit 0.5″ in opposite directions, and all five detections are 0.4–0.9 mag below their exposures' 95% depth |
 
+### Shelved 4-detection DECam tracks: difference-stack verdicts (running, `stack_queue.py`)
+
+The 37 four-detection bulge tracks shelved as chance-level now each get the same pixel test on their detection
+nights with the most exposures. A real body caught once a night at the limit would still stand out in the stack.
+Verdicts are in `results/stack_verdicts.tsv`. So far, from patch 8993 (2019 Jun–Jul), tracks 2, 3, 4, 5, 7 and
+8 are **rejected**: the stack along each path gives −2.1σ to +0.5σ, while an injected source of the track's own
+brightness gives +12σ to +94σ. Track 6 and the two 2018 tracks from patch 9242 can't be tested: their path
+misses the cutout-safe part of a CCD, or the night has fewer than 8 exposures in one band.
+
 ## What the Quaoar recovery changed
 
 1. **ALeRCE's detection records carry no known-object name** (`ssnamenr` is always empty), so the "known" flag in
