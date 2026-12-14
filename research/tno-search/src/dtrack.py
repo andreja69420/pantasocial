@@ -56,17 +56,28 @@ else:
 TPL = pd.concat([g.sort_values('depth95', ascending=False).head(NTPL) for b, g in EX[EX.night.isin(TN)].groupby('filter')])
 
 
+BAD = []
+EXT_SHIFT = [0]   # CCDs 2 and 61 were dead in some years and the processed files then omit them: HDU n is not CCDNUM n
+
+
 def fetch(expo):
     f = f'{DL}/{expo}_{CCD}.fits'
     if os.path.exists(f) and os.path.getsize(f) > 30_000_000:
         return f
+    ext = CCD - EXT_SHIFT[0]
     for k in range(4):
         try:
-            r = requests.get(f'https://datalab.noirlab.edu/svc/cutout?col=&siaRef={expo}.fits.fz&extn={CCD}', timeout=300)
+            r = requests.get(f'https://datalab.noirlab.edu/svc/cutout?col=&siaRef={expo}.fits.fz&extn={ext}', timeout=300)
             if r.ok and r.content[:6] == b'SIMPLE':
                 h = fits.Header.fromstring(r.content[:2880 * 30].decode('ascii', 'replace'), sep='')
-                if h.get('CCDNUM') == CCD and h.get('NAXIS1') == 2046:
+                got = h.get('CCDNUM')
+                if got == CCD and h.get('NAXIS1') == 2046:
                     open(f + '.part', 'wb').write(r.content); os.replace(f + '.part', f); return f
+                if isinstance(got, int) and got != CCD and k < 3:
+                    ext -= got - CCD; EXT_SHIFT[0] = CCD - ext
+                    continue
+                if BAD.append(expo) or len(BAD) <= 3:
+                    print(f'fetch {expo}: unusable cutout (extn {ext}, CCDNUM {got}, NAXIS1 {h.get("NAXIS1")})', flush=True)
                 return None
         except Exception:
             pass
