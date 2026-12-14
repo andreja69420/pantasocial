@@ -9,7 +9,7 @@ and about 110 au that nobody has catalogued yet.
 **No new object found so far.** The searches are still running. As of
 2026-12-14 14:00 UTC, the ZTF bulge is done (179 patches), the ZTF anticenter
 has finished 136 of 404 patches, all 57 dense DECam bulge patches are done,
-and the first of five groups of DECam ecliptic fields is done: of its 193 linked tracks, 8 are known TNOs,
+and the first of five groups of DECam ecliptic fields is done: of its 193 linked tracks, 9 are known TNOs (one of them the extreme TNO 2013 RA109),
 found and named on their own, and every other one was rejected (61 on brightness, 63 on fit residuals, 5 on
 missing nights, the rest by hand; `candidate_log.md`). The second group is running. The shift-and-stack search of the 2019 bulge time series
 (below) passed its pilot and is running over the whole field, one CCD at a

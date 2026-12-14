@@ -100,6 +100,7 @@ was never inside the downloaded patches (RA 290–309°, Dec −21.5 to −23.6,
 | DECam ecliptic, 6342 (track 83) | same detections as track 63, linked again from the neighbouring patch | rejected (duplicate of track 63) | |
 | DECam ecliptic, 6342 (track 91) | RA 20.05, Dec −1.15, 2014 Nov, 4 detections on 4 nights, fit 28.8 au, a = 29.2, e = 0.25, i = 36.2°, rms 0.01″ | **known: (309239) 2007 RW10** | JPL match 0.0″, V ≈ 21.4. A body sharing Neptune's orbit (a quasi-satellite of Neptune). Identified automatically |
 | DECam ecliptic, 6343 (track 185) | RA 22.49, Dec −3.83, 2014 Oct, 6 detections on 5 nights, fit 31.3 au, a = 67.7, e = 0.54, i = 26.9°, rms 0.04″ | **known: (883538) 2016 SE56** | JPL match 0.1″, V ≈ 22.2. A scattered-disc object near perihelion. Identified automatically |
+| DECam ecliptic, 6343 (track 186) | RA 22.44, Dec −4.18, 2014 Oct, 4 detections on 4 nights, fit 46.5 au, a = 473, e = 0.90, i = 12.4°, rms 0.03″ | **known: (765047) 2013 RA109** | JPL match 0.1″, V ≈ 22.9. An extreme TNO (a ≈ 460 au, perihelion ≈ 46 au), one of the bodies in the Planet Nine clustering studies. The 4-detection fit alone recovers its very elongated orbit. Identified automatically |
 
 These two showed that the linker, which compares brightness only pair by pair, can chain unrelated sources in the
 lighter ecliptic fields, where nights have too few exposures for the pixel stack. `src/triage_nsc.py` now
