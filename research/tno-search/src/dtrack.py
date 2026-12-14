@@ -13,7 +13,7 @@ half of the night and from each band. Synthetic movers (r = 21.5-24.5, injected 
 anything else) measure the depth. The per-exposure flux maps live in a float16 memmap on disk, so memory stays
 near 1 GB whatever the number of exposures.
 usage: dtrack.py night ccd out_prefix [n_inject] [tpl_nights comma list]"""
-import sys, os, time, json
+import sys, os, time, json, threading
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import numpy as np, pandas as pd, requests, warnings
 from concurrent.futures import ThreadPoolExecutor
@@ -26,7 +26,7 @@ from scipy.ndimage import map_coordinates, gaussian_filter, maximum_filter, bina
 warnings.filterwarnings('ignore')
 
 S = '/tmp/claude-0/s/059102681848/scratchpad'
-DL = f'{S}/data/dl_dt'; os.makedirs(DL, exist_ok=True)
+DL = os.environ.get('DT_DL', f'{S}/data/dl_dt'); os.makedirs(DL, exist_ok=True)   # one folder per field
 NIGHT, CCD, OUT = int(sys.argv[1]), int(sys.argv[2]), sys.argv[3]
 NINJ = int(sys.argv[4]) if len(sys.argv) > 4 else 0
 # defaults: the 2019 bulge time series; other fields via DT_FIELD=ra,dec DT_BANDS=g:0.7,... DT_MINEXP DT_INJ_MAG=lo,hi
@@ -57,12 +57,13 @@ TPL = pd.concat([g.sort_values('depth95', ascending=False).head(NTPL) for b, g i
 
 
 BAD = []
+FULL = 2046 * 4094 * 4 + 2880   # a complete single-CCD cutout: float32 pixels plus at least one header block
 EXT_SHIFT = [0]   # CCDs 2 and 61 were dead in some years and the processed files then omit them: HDU n is not CCDNUM n
 
 
 def fetch(expo):
     f = f'{DL}/{expo}_{CCD}.fits'
-    if os.path.exists(f) and os.path.getsize(f) > 30_000_000:
+    if os.path.exists(f) and os.path.getsize(f) >= FULL:
         return f
     ext = CCD - EXT_SHIFT[0]
     for k in range(4):
@@ -71,8 +72,10 @@ def fetch(expo):
             if r.ok and r.content[:6] == b'SIMPLE':
                 h = fits.Header.fromstring(r.content[:2880 * 30].decode('ascii', 'replace'), sep='')
                 got = h.get('CCDNUM')
-                if got == CCD and h.get('NAXIS1') == 2046:
-                    open(f + '.part', 'wb').write(r.content); os.replace(f + '.part', f); return f
+                if got == CCD and h.get('NAXIS1') == 2046 and len(r.content) >= FULL:
+                    # the night being searched and the next night's prefetch can fetch the same template at once
+                    tmp = f'{f}.{os.getpid()}.{threading.get_ident()}.part'
+                    open(tmp, 'wb').write(r.content); os.replace(tmp, f); return f
                 if isinstance(got, int) and got != CCD and k < 3:
                     ext -= got - CCD; EXT_SHIFT[0] = CCD - ext
                     continue

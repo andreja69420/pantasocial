@@ -12,7 +12,7 @@ has finished 136 of 404 patches, all 57 dense DECam bulge patches are done,
 and the DECam ecliptic fields have recovered five known TNOs on their own
 (`candidate_log.md`). The shift-and-stack search of the 2019 bulge time series
 (below) passed its pilot and is running over the whole field, one CCD at a
-time: 5 of 58 CCDs done, nothing unknown yet. A second, deeper field from 2015 passed its pilot and started
+time: 6 of 58 CCDs done, nothing unknown yet. A second, deeper field from 2015 passed its pilot and started
 its whole-field run. Its pace is set by the NOIRLab
 cutout service, which slowed from about 54 to 1–5 CCD frames a minute today. `candidate_log.md`
 lists every track that reached review and why it was rejected.
@@ -149,6 +149,7 @@ and 61 are dead):
 | 3 | 34 of 40 | 33 of 40 | 34 of 35 | none |
 | 4 (70% of exposures) | 30 of 40 | 33 of 40 | 27 of 30 | none |
 | 5 (70%) | 31 of 40 | 35 of 40 | 31 of 32 | none |
+| 6 (70%) | 35 of 40 | 35 of 40 | 34 of 35 | none |
 
 From CCD 4 on, each night uses its deepest 70% of exposures (`DT_KEEP=0.7`,
 about 127 instead of 181). Downloads, not computing, set the pace while the
@@ -178,7 +179,10 @@ all exposures, third night January 19/20).
 
 The pilot first downloaded nothing usable. DECam's CCDs 2 and 61 were dead in 2015, and the processed files then
 leave them out, so the cutout service's extension 28 held CCD 29. `src/dtrack.py` now reads the CCD number in each
-reply and corrects the extension.
+reply and corrects the extension. The first whole-field attempt then failed on CCD 1 with a truncated frame:
+the night being searched and the next night's prefetch can fetch the same template at once, and both wrote the
+same temporary file. Each download now writes its own temporary file and must arrive complete, and each field
+has its own download folder, because the driver deletes a CCD's raw frames by CCD number when it is done.
 
 The first pass at the cross-night test also caught one false match worth
 recording. A strong "two-night candidate" (S/N 8.1, then 8.9) was a weaker

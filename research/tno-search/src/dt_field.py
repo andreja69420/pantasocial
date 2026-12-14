@@ -9,7 +9,8 @@ import os, sys, glob, json, time, shutil, subprocess, threading
 import pandas as pd
 
 S = '/tmp/claude-0/s/059102681848/scratchpad'
-T, DL, PY = f'{S}/tno', f'{S}/data/dl_dt', f'{S}/venv/bin/python'
+T, PY = f'{S}/tno', f'{S}/venv/bin/python'
+DL = os.environ.get('DT_DL', f'{S}/data/dl_dt')   # one download folder per field: cleanup deletes by CCD number
 A, B, C = [int(x) for x in os.environ.get('DT_NIGHTS', '58663,58664,58665').split(',')]
 NINJ, SMIN_B = 40, 6.0
 CCDS = [int(c) for c in sys.argv[1].split(',')] if len(sys.argv) > 1 else [c for c in range(1, 63) if c not in (2, 61)]
