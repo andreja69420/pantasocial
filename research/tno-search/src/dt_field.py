@@ -2,17 +2,18 @@
 objects, search night B carrying the same synthetic objects, test every night-A candidate on night B, then free
 the disk (raw CCD frames ~14 GB and flux maps ~6 GB per CCD) before the next CCD. A CCD with a night-A candidate
 that reappears on night B at S/N >= 6 also gets night C searched and the candidate tested there with the motion
-fixed by nights A and B (dt_confirm3.py). The next CCD's night-A frames download in the background meanwhile.
-One summary line per CCD goes to dt/field.log.
-usage: dt_field.py [ccd,ccd,...]"""
+fixed by nights A and B (dt_confirm3.py). Night B, and then the next CCD's night A, download in the background
+while the current night is processed. One summary line per CCD goes to dt/field.log.
+usage: [DT_NIGHTS=A,B,C] dt_field.py [ccd,ccd,...]   (default nights 58663,58664,58665)"""
 import os, sys, glob, json, time, shutil, subprocess, threading
 import pandas as pd
 
 S = '/tmp/claude-0/s/059102681848/scratchpad'
 T, DL, PY = f'{S}/tno', f'{S}/data/dl_dt', f'{S}/venv/bin/python'
-A, B, C, NINJ, SMIN_B = 58663, 58664, 58665, 40, 6.0
+A, B, C = [int(x) for x in os.environ.get('DT_NIGHTS', '58663,58664,58665').split(',')]
+NINJ, SMIN_B = 40, 6.0
 CCDS = [int(c) for c in sys.argv[1].split(',')] if len(sys.argv) > 1 else [c for c in range(1, 63) if c not in (2, 61)]
-LOG = f'{T}/dt/field.log'
+LOG = f'{T}/dt/field.log' if A == 58663 else f'{T}/dt/field_{A}.log'
 
 
 def log(s):
@@ -51,9 +52,9 @@ def run(args, env, logf, limit_mb=13800, timeout=9000):
     return -1
 
 
-def prefetch(ccd):
+def prefetch(ccd, night):
     if free_gb() > 24:
-        run(['dtrack.py', str(A), str(ccd), f'dt/f{A}_{ccd}'], {'DT_FETCH_ONLY': '1'}, f'{T}/dt/f{A}_{ccd}.log')
+        run(['dtrack.py', str(night), str(ccd), f'dt/f{night}_{ccd}'], {'DT_FETCH_ONLY': '1'}, f'{T}/dt/f{night}_{ccd}.log')
 
 
 def summary(ccd):
@@ -82,7 +83,7 @@ def night_c(ccd):
     if rc != 0 or not os.path.exists(f'{T}/{pc}_sci.csv'):
         return f'night {C} failed (rc {rc})', 0
     drop_science(ccd, C)
-    run(['dt_confirm3.py', pa, pb, pc, str(SMIN_B)], {}, f'{T}/dt/f_confirm3_{ccd}.log')
+    run(['dt_confirm3.py', pa, pb, pc, str(SMIN_B)], {}, f'{T}/dt/f_confirm3_{A}_{ccd}.log')
     try:
         O = pd.read_csv(f'{T}/{pc}_confirm3.csv')
         oi, on = O[O.injected], O[~O.injected]
@@ -121,18 +122,21 @@ for i, ccd in enumerate(todo):
     t0 = time.time()
     if pf:
         pf.join()
+    # night B downloads while night A is processed: the network is otherwise idle then
+    pfb = threading.Thread(target=prefetch, args=(ccd, B)); pfb.start()
     pa, pb = f'dt/f{A}_{ccd}', f'dt/f{B}_{ccd}'
     rc = run(['dtrack.py', str(A), str(ccd), pa, str(NINJ)], {}, f'{T}/{pa}.log')
     if rc != 0 or not os.path.exists(f'{T}/{pa}_cand.csv'):
-        log(f'CCD {ccd} failed on night {A} (rc {rc})'); cleanup(ccd, False); continue
+        pfb.join(); log(f'CCD {ccd} failed on night {A} (rc {rc})'); cleanup(ccd, False); continue
     drop_science(ccd, A)
     if i + 1 < len(todo):
-        pf = threading.Thread(target=prefetch, args=(todo[i + 1],)); pf.start()
+        pf = threading.Thread(target=prefetch, args=(todo[i + 1], A)); pf.start()
+    pfb.join()
     rc = run(['dtrack.py', str(B), str(ccd), pb, str(NINJ)], {'DT_INJ_FROM': pa}, f'{T}/{pb}.log')
     if rc != 0 or not os.path.exists(f'{T}/{pb}_cand.csv'):
         log(f'CCD {ccd} failed on night {B} (rc {rc})'); cleanup(ccd, False); continue
     drop_science(ccd, B)
-    run(['dt_confirm.py', pa, pb], {}, f'{T}/dt/f_confirm_{ccd}.log')
+    run(['dt_confirm.py', pa, pb], {}, f'{T}/dt/f_confirm_{A}_{ccd}.log')
     s = summary(ccd)
     c_txt, n3 = '', 0
     if s['n_real'] > 0:
@@ -143,5 +147,5 @@ for i, ccd in enumerate(todo):
     log(f'CCD {ccd} done: A {s["A"]}; B {s["B"]}; {s["conf"]}{c_txt}; {(time.time() - t0) / 60:.0f} min'
         + ('; flux maps kept' if keep else ''))
     if n3 > 0:
-        log(f'  THREE-NIGHT CANDIDATE: CCD {ccd}: {n3} -> see dt/f_confirm3_{ccd}.log')
+        log(f'  THREE-NIGHT CANDIDATE: CCD {ccd}: {n3} -> see dt/f_confirm3_{A}_{ccd}.log')
 log('FIELD DONE')

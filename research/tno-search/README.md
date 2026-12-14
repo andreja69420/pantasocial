@@ -234,6 +234,16 @@ observations, from at least two nights, that can be identified when the
 designation is assigned. The discoverer may propose a name once the object is
 numbered, but not their own.
 
+The Rubin Observatory (MPC code X05) has been finding faint TNOs in this part
+of the sky since its first images in June 2025. JPL lists two Rubin TNOs near
+the 2019 bulge field: (2025 MU387) at V ≈ 22.3 and (2025 MO395) at V ≈ 21.5.
+Both have only one month of observations, from 2025, and orbit uncertainty 8–9
+(on a 0–9 scale), so their 2019 positions are poorly known and no one has
+matched them to the 2019 DECam data. A body found in the 2019 images may
+therefore be an earlier sighting of a recent Rubin discovery rather than a new
+object. Each one will be projected forward to 2025–2026 and compared with Rubin
+designations near that position, not only checked with JPL's position lookup.
+
 ## Files
 
 Paths in the scripts point to the session's scratch directory, where the
