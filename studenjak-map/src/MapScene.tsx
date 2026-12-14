@@ -43,7 +43,7 @@ const Defs: React.FC = () => (
     <filter id="ink" x="-5%" y="-15%" width="110%" height="130%" colorInterpolationFilters="sRGB">
       <feTurbulence type="fractalNoise" baseFrequency="0.045" numOctaves="2" seed="4" result="t" />
       <feDisplacementMap in="SourceGraphic" in2="t" scale="6" xChannelSelector="R" yChannelSelector="G" result="d" />
-      <feTurbulence type="fractalNoise" baseFrequency="0.75" numOctaves="1" seed="9" result="n" />
+      <feTurbulence type="fractalNoise" baseFrequency="0.35" numOctaves="1" seed="9" result="n" />
       <feColorMatrix in="n" type="matrix" values="0 0 0 0 0  0 0 0 0 0  0 0 0 0 0  -2.6 0 0 0 2.25" result="na" />
       <feComposite in="d" in2="na" operator="in" />
     </filter>
@@ -54,7 +54,7 @@ const Defs: React.FC = () => (
         <feFuncG type="linear" slope="1.3" intercept="-0.06" />
         <feFuncB type="linear" slope="1.3" intercept="-0.06" />
       </feComponentTransfer>
-      <feTurbulence type="fractalNoise" baseFrequency="0.6" numOctaves="2" seed="11" result="noise" />
+      <feTurbulence type="fractalNoise" baseFrequency="0.3" numOctaves="2" seed="11" result="noise" />
       <feColorMatrix in="noise" type="matrix" values="0 0 0 0 1  0 0 0 0 1  0 0 0 0 1  3.4 0 0 0 -1.95" result="specks" />
       <feComposite in="specks" in2="contrast" operator="atop" result="speckled" />
       <feMorphology in="SourceAlpha" operator="dilate" radius="5" result="dil" />

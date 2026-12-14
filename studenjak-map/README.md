@@ -6,7 +6,7 @@ Remotion projekat koji pravi intro „mapa s blagom“ i kratke klipove za svaku
 
 | Fajl | Opis |
 |---|---|
-| `intro.mp4` | glavni intro, 3840×2160, 60 fps, ~4 s |
+| `intro.mp4` | glavni intro, 1920×1080, 60 fps, ~4 s |
 | `station_1.mp4` … `station_N.mp4` | klip pred svaki segment (2,5 s): kamera ide na stanicu N, oko nje crveni krug, prethodne stanice precrtane |
 | `map.png` | cela mapa kao slika (za thumbnail) |
 | `preview.png` | poslednji frejm intra (za brzu proveru) |
@@ -49,7 +49,8 @@ npm run studio       # Remotion Studio u browseru – pregled animacije uživo
 node scripts/render.mjs all intro station_3   # samo izabrani fajlovi
 ```
 
-Kvalitet videa se podešava promenljivim `CRF` (manje = bolje, podrazumevano 16) i `X264_PRESET`, npr. `CRF=14 npm run render-all`.
+Rezolucija je podrazumevano 1080p; za 4K: `RESOLUTION=2160 npm run render-all` (oko 4× sporije).
+Kvalitet videa se podešava promenljivim `CRF` (manje = bolje, podrazumevano 18) i `X264_PRESET`, npr. `CRF=16 npm run render-all`.
 
 Remotion sam skida svoj headless Chrome. Ako to ne uspe, postavi putanju do Chrome/Chromium-a:
 `REMOTION_BROWSER=/putanja/do/chrome npm run render-all`.

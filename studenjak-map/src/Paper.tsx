@@ -89,7 +89,7 @@ export const PaperDefs: React.FC = () => (
       <feColorMatrix type="matrix" values="0 0 0 0 0.36  0 0 0 0 0.24  0 0 0 0 0.1  2.6 0 0 0 -1.3" />
     </filter>
     <filter id="grain" x="0" y="0" width="100%" height="100%" colorInterpolationFilters="sRGB">
-      <feTurbulence type="fractalNoise" baseFrequency="0.7" numOctaves="2" seed="5" />
+      <feTurbulence type="fractalNoise" baseFrequency="0.3" numOctaves="2" seed="5" />
       <feColorMatrix type="matrix" values="0 0 0 0 0.3  0 0 0 0 0.2  0 0 0 0 0.08  3.2 0 0 0 -1.55" />
     </filter>
     <filter id="edgeRough" x="-5%" y="-5%" width="110%" height="110%">

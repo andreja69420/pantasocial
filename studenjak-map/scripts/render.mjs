@@ -14,9 +14,12 @@ const [mode = 'all', ...rest] = process.argv.slice(2);
 const browserExecutable = findBrowser();
 const concurrency = Number(process.env.CONCURRENCY) || Math.max(1, Math.min(os.cpus().length, 8));
 
+// Compositions are authored at 3840x2160; scale 0.5 renders them as crisp 1080p.
+const scale = Number(process.env.RESOLUTION || 1080) / 2160;
+
 const VIDEO = {
   codec: 'h264',
-  crf: Number(process.env.CRF) || 16,
+  crf: Number(process.env.CRF) || 18,
   pixelFormat: 'yuv420p',
   colorSpace: 'bt709',
   x264Preset: process.env.X264_PRESET || 'medium',
@@ -38,6 +41,7 @@ const still = async (id, file, frame) => {
     output: path.resolve(outDir, file),
     frame: frame ?? composition.durationInFrames - 1,
     imageFormat: 'png',
+    scale,
     browserExecutable,
   });
   log(`✔ ${path.relative(root, path.resolve(outDir, file))}`);
@@ -52,6 +56,7 @@ const video = async (id, file, extra = {}) => {
     outputLocation: path.resolve(outDir, file),
     browserExecutable,
     concurrency,
+    scale,
     ...VIDEO,
     ...extra,
     onProgress: ({ progress }) => {
