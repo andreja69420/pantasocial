@@ -40,6 +40,18 @@ detections. So the bulge run now keeps only tracks with 5 or more detections or
 nights (`TNO_MINDET=5`). A body seen exactly once on each of 4 nights can't be
 told from chance in these fields.
 
+**DECam anchors.** Even with the 5-detection rule, the densest windows spent
+hours pairing every detection with every other. A credible DECam body is seen
+more than once a night, so every pair must now include an anchor: a detection
+with a same-night companion 30 s to 4 h apart that could be the same body
+(at most 1″ + 5″/h of motion, `anchors` in `src/tlink.py`, `TNO_ANCHOR=1`). In
+the densest window 8.5% of detections are anchors, which leaves about 16% of the
+pairs. Every linkable synthetic body has anchors on 3 or more nights
+(`src/anchor_check.py`). The injection test recovers all 7 linkable bodies
+(table above). The first 10 bulge patches ran before this change. They found
+everything the anchor rule would, except in 14 windows where they hit the
+12-million pair limit at 29–32 au; those patches get a rerun at the end.
+
 **DECam speed.** Some DECam windows in the bulge produce close to a million
 candidate clusters. That had stalled two patches for hours. Two fixes, both
 checked before use:
@@ -127,6 +139,7 @@ and 65% for DECam. It then runs the same search.
 | ZTF patch 8479, 60-day windows (`results/inject_ztf_8479_seed3.csv`) | 26 of 60 | 23 (88%) |
 | ZTF patch 8479, first version with 45-day windows | 10 of 33 | 6 (60%) |
 | DECam patch 9377, before the large-cluster fix (`results/inject_nsc_9377_seed2.csv`) | 7 of 50 | 4 (57%) |
+| DECam patch 9377, current code: anchors, 5-detection rule, line screen (`results/inject_nsc_9377_seed2_anchor.csv`) | 7 of 50 | 7 (100%), in 483 s instead of 956 s |
 
 The DECam test exposed a fault. Bodies with about 100 detections, from nights
 with many exposures, were thrown away as oversized clusters. The fix keeps them

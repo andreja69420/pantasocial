@@ -14,6 +14,7 @@ RMS_MAX = float(os.environ.get('TNO_RMS', 0.6)); MIN_N = int(os.environ.get('TNO
 DT_MIN = float(os.environ.get('TNO_DTMIN', 4.0))
 SCREEN = float(os.environ.get('TNO_SCREEN', 1.2))     # arcsec; 0 turns the line screen off
 MIN_DET = int(os.environ.get('TNO_MINDET', 0))   # if set, a track needs this many detections or nights (dense DECam fields)
+ANCHOR = os.environ.get('TNO_ANCHOR', '0') == '1'   # every pair must include a detection with a same-night companion
 TOL_POS = float(os.environ.get('TNO_TOLPOS', 25.0)); TOL_VEL = float(os.environ.get('TNO_TOLVEL', 300.0))
 DET = None
 NSC_PIX = [int(x) for x in os.environ.get('TNO_NSC_PIX', '').split(',') if x]
@@ -57,14 +58,19 @@ def search_window(w, s0, lam0, bet0, c, grid):
     """Every accepted track in one window w (detections on nights s0 .. s0+W, index reset)."""
     tref = s0 + W / 2
     seen = {}
+    anc = tl.anchors(w) if ANCHOR else None
+    if anc is not None and anc.sum() == 0:
+        return []
     for d in grid:
         for idx in tl.link_window(w, d, lam0, bet0, tref, min_nights=MIN_N, dt_min=DT_MIN, dt_max=W,
-                                  tol_pos=TOL_POS, tol_vel=TOL_VEL):
+                                  tol_pos=TOL_POS, tol_vel=TOL_VEL, anchor=anc):
             key = tuple(np.sort(idx).tolist())     # ids are unique, so row positions identify the cluster
             seen.setdefault(key, []).append(d)
     kept = sorted(seen, key=len, reverse=True)
     found = []; tried = set(); res = []
     for kk in kept:
+        if MIN_DET and len(kk) < MIN_DET:      # prefit only removes detections, so this cluster can't reach MIN_DET
+            continue
         ds = seen[kk]; d0 = float(np.median(ds))
         idx = np.array(kk)
         idx = tl.prefit(w, idx, d0, lam0, bet0, MIN_N)

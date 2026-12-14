@@ -49,8 +49,9 @@ def d_grid(dmin=float(os.environ.get('TNO_DMIN', 25.0)), dmax=110.0, step40=0.5)
 
 
 def link_window(det, d, lam0, bet0, tref, dt_min=4.0, dt_max=45.0, tol_pos=25.0, tol_vel=300.0,
-                min_nights=4, max_pairs=1.2e7):
-    """det: DataFrame with mjd, ra, dec, night (all inside one window). Returns list of index arrays."""
+                min_nights=4, max_pairs=1.2e7, anchor=None):
+    """det: DataFrame with mjd, ra, dec, night (all inside one window). Returns list of index arrays.
+    anchor: optional boolean array; if given, every pair must include at least one anchor detection."""
     hra, hdec, te = lk.helio_shift(det.mjd.values, det.ra.values, det.dec.values, d)
     x, y = tangent_ecl(hra, hdec, lam0, bet0)
     te = te / YR
@@ -68,11 +69,16 @@ def link_window(det, d, lam0, bet0, tref, dt_min=4.0, dt_max=45.0, tol_pos=25.0,
         i, j = np.where(sw, j, i), np.where(sw, i, j)
         dtd = (te[j] - te[i]) * YR
         ok = (dtd >= dt_min) & (dtd <= dt_max) & (nights[i] != nights[j])
+        if anchor is not None:
+            ok &= anchor[i] | anchor[j]
         return _cluster(det, x, y, te, i[ok], j[ok], vmin, vmax, slack, tref, tol_pos, tol_vel, min_nights)
     un = np.unique(nights)
     mag = det['mag'].values if 'mag' in det else None
     gidx = {n: np.where(nights == n)[0] for n in un}
     trees = {n: cKDTree(np.c_[x[gidx[n]], y[gidx[n]]]) for n in un}
+    if anchor is not None:
+        gA = {n: gidx[n][anchor[gidx[n]]] for n in un}
+        treesA = {n: cKDTree(np.c_[x[gA[n]], y[gA[n]]]) for n in un if len(gA[n])}
     nmed = {n: np.median(te[gidx[n]]) for n in un}
     vc = 0.5 * (vmax + max(vmin, 0))
     c45 = 0.7071 * vmax
@@ -87,18 +93,27 @@ def link_window(det, d, lam0, bet0, tref, dt_min=4.0, dt_max=45.0, tol_pos=25.0,
                 continue
             dt = dtn / YR
             ib = gidx[b]
-            ta = cKDTree(np.c_[x[ia] + vc * dt, y[ia]])
-            sm = ta.sparse_distance_matrix(trees[b], rfac * dt, output_type='coo_matrix')
-            if sm.nnz == 0:
-                continue
-            ii = ia[sm.row].astype(np.int32); jj = ib[sm.col].astype(np.int32)
-            del sm
-            dtt = te[jj] - te[ii]
-            vx = (x[jj] - x[ii]) / dtt; vy = (y[jj] - y[ii]) / dtt
-            ok = (vx >= vmin) & (np.hypot(vx, vy) <= vmax) & (np.abs(vy) <= vx + slack)
-            if mag is not None:
-                ok &= ~(np.abs(mag[ii] - mag[jj]) >= MAG_TOL)
-            I.append(ii[ok]); J.append(jj[ok]); tot += ok.sum()
+            if anchor is None:
+                parts = [(ia, trees[b], ib)]
+            else:      # anchors of a with all of b, and the rest of a with anchors of b
+                parts = [(ia[anchor[ia]], trees[b], ib)]
+                if b in treesA:
+                    parts.append((ia[~anchor[ia]], treesA[b], gA[b]))
+            for pa, tb, pb in parts:
+                if len(pa) == 0:
+                    continue
+                ta = cKDTree(np.c_[x[pa] + vc * dt, y[pa]])
+                sm = ta.sparse_distance_matrix(tb, rfac * dt, output_type='coo_matrix')
+                if sm.nnz == 0:
+                    continue
+                ii = pa[sm.row].astype(np.int32); jj = pb[sm.col].astype(np.int32)
+                del sm
+                dtt = te[jj] - te[ii]
+                vx = (x[jj] - x[ii]) / dtt; vy = (y[jj] - y[ii]) / dtt
+                ok = (vx >= vmin) & (np.hypot(vx, vy) <= vmax) & (np.abs(vy) <= vx + slack)
+                if mag is not None:
+                    ok &= ~(np.abs(mag[ii] - mag[jj]) >= MAG_TOL)
+                I.append(ii[ok]); J.append(jj[ok]); tot += ok.sum()
             if tot > max_pairs:
                 break
         if tot > max_pairs:
@@ -246,3 +261,22 @@ def screen_line(det, idx, d0, lam0, bet0, min_nights, tol=1.2, span=0.06, step=0
             m = rr[keep].max()
             best = m if best is None or m < best else best
     return best
+
+
+def anchors(det, vmax=5.0, slack=1.0, dtmin=0.5 / 1440, dtmax=4 / 24):
+    """Detections with a same-night companion that could be the same slow body: 30 s to 4 h apart and at most
+    slack + vmax("/h) * dt away. In dense DECam windows ~8% of detections qualify, while every linkable synthetic
+    body has them on 3+ nights (it is seen in several exposures a night)."""
+    a = np.zeros(len(det), bool)
+    ra, dec, t, nights = det.ra.values, det.dec.values, det.mjd.values, det.night.values
+    for n in np.unique(nights):
+        ix = np.flatnonzero(nights == n)
+        x = ra[ix] * np.cos(np.radians(dec[ix])) * 3600; y = dec[ix] * 3600
+        pr = cKDTree(np.c_[x, y]).query_pairs(slack + vmax * dtmax * 24, output_type='ndarray')
+        if not len(pr):
+            continue
+        i, j = pr[:, 0], pr[:, 1]
+        dt = np.abs(t[ix[i]] - t[ix[j]])
+        ok = (dt >= dtmin) & (dt <= dtmax) & (np.hypot(x[i] - x[j], y[i] - y[j]) <= slack + vmax * dt * 24)
+        a[ix[i[ok]]] = True; a[ix[j[ok]]] = True
+    return a
