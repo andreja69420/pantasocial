@@ -3,7 +3,7 @@ objects, search night B carrying the same synthetic objects, test every night-A 
 the disk (raw CCD frames ~14 GB and flux maps ~6 GB per CCD) before the next CCD. A CCD with a night-A candidate
 that reappears on night B at S/N >= 6 also gets night C searched and the candidate tested there with the motion
 fixed by nights A and B (dt_confirm3.py). Night B, and then the next CCD's night A, download in the background
-while the current night is processed. One summary line per CCD goes to dt/field.log.
+(one stream at a time) while the current night is processed. One summary line per CCD goes to dt/field.log.
 usage: [DT_NIGHTS=A,B,C] dt_field.py [ccd,ccd,...]   (default nights 58663,58664,58665)"""
 import os, sys, glob, json, time, shutil, subprocess, threading
 import pandas as pd
@@ -55,6 +55,13 @@ def run(args, env, logf, limit_mb=13800, timeout=9000):
 def prefetch(ccd, night):
     if free_gb() > 24:
         run(['dtrack.py', str(night), str(ccd), f'dt/f{night}_{ccd}'], {'DT_FETCH_ONLY': '1'}, f'{T}/dt/f{night}_{ccd}.log')
+
+
+def prefetch_chain(ccd, nxt, b_ready):
+    # one download stream at a time: two in parallel (12 requests) made the cutout service about 6 times slower
+    prefetch(ccd, B); b_ready.set()
+    if nxt is not None:
+        prefetch(nxt, A)
 
 
 def summary(ccd):
@@ -122,16 +129,16 @@ for i, ccd in enumerate(todo):
     t0 = time.time()
     if pf:
         pf.join()
-    # night B downloads while night A is processed: the network is otherwise idle then
-    pfb = threading.Thread(target=prefetch, args=(ccd, B)); pfb.start()
+    # night B, then the next CCD's night A, download while this CCD is processed
+    b_ready = threading.Event()
+    pf = threading.Thread(target=prefetch_chain, args=(ccd, todo[i + 1] if i + 1 < len(todo) else None, b_ready))
+    pf.start()
     pa, pb = f'dt/f{A}_{ccd}', f'dt/f{B}_{ccd}'
     rc = run(['dtrack.py', str(A), str(ccd), pa, str(NINJ)], {}, f'{T}/{pa}.log')
     if rc != 0 or not os.path.exists(f'{T}/{pa}_cand.csv'):
-        pfb.join(); log(f'CCD {ccd} failed on night {A} (rc {rc})'); cleanup(ccd, False); continue
+        pf.join(); log(f'CCD {ccd} failed on night {A} (rc {rc})'); cleanup(ccd, False); continue
     drop_science(ccd, A)
-    if i + 1 < len(todo):
-        pf = threading.Thread(target=prefetch, args=(todo[i + 1], A)); pf.start()
-    pfb.join()
+    b_ready.wait()
     rc = run(['dtrack.py', str(B), str(ccd), pb, str(NINJ)], {'DT_INJ_FROM': pa}, f'{T}/{pb}.log')
     if rc != 0 or not os.path.exists(f'{T}/{pb}_cand.csv'):
         log(f'CCD {ccd} failed on night {B} (rc {rc})'); cleanup(ccd, False); continue
