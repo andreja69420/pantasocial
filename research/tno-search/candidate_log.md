@@ -98,6 +98,7 @@ was never inside the downloaded patches (RA 290–309°, Dec −21.5 to −23.6,
 | DECam ecliptic, 6342 (track 77) | RA 18.36, Dec +0.20, 2013 Sep – Oct, 4 detections on 4 nights, fit 35.9 au, a = 18.4, e = 0.98, i = 167.9°, rms 0.30″ | rejected: residuals | Residuals 0.30″, three times the largest of the nine known bodies recovered (0.10″). No other night or same-night exposure covered it, so nothing else can test it |
 | DECam ecliptic, 6342 (track 82) | same detections as track 61, linked again from the neighbouring patch | rejected (duplicate of track 61) | |
 | DECam ecliptic, 6342 (track 83) | same detections as track 63, linked again from the neighbouring patch | rejected (duplicate of track 63) | |
+| DECam ecliptic, 6342 (track 91) | RA 20.05, Dec −1.15, 2014 Nov, 4 detections on 4 nights, fit 28.8 au, a = 29.2, e = 0.25, i = 36.2°, rms 0.01″ | **known: (309239) 2007 RW10** | JPL match 0.0″, V ≈ 21.4. A body sharing Neptune's orbit (a quasi-satellite of Neptune). Identified automatically |
 
 These two showed that the linker, which compares brightness only pair by pair, can chain unrelated sources in the
 lighter ecliptic fields, where nights have too few exposures for the pixel stack. `src/triage_nsc.py` now
