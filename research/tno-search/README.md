@@ -6,17 +6,22 @@ and about 110 au that nobody has catalogued yet.
 
 ## Status
 
-**No new object found so far.** The searches are still running. As of
-2026-12-14 13:45 UTC, the ZTF bulge is done (179 patches), the ZTF anticenter
-has finished 136 of 404 patches, all 57 dense DECam bulge patches are done,
-and the first of five groups of DECam ecliptic fields is done: of its 193 linked tracks, 9 are known TNOs (one of them the extreme TNO 2013 RA109),
-found and named on their own, and every other one was rejected (61 on brightness, 63 on fit residuals, 5 on
-missing nights, the rest by hand; `candidate_log.md`). The second group is running. The shift-and-stack search of the 2019 bulge time series
-(below) passed its pilot and is running over the whole field, one CCD at a
-time: 8 of 58 CCDs done, nothing unknown yet. A second, deeper field from 2015 passed its pilot and started
-its whole-field run. Its pace is set by the NOIRLab
-cutout service, which slowed from about 54 to 1–5 CCD frames a minute today. `candidate_log.md`
-lists every track that reached review and why it was rejected.
+**No new object found. All searches were stopped on 2026-12-14 at 13:50 UTC.** Coverage when stopped:
+
+| Search | Done | Result |
+|---|---|---|
+| ZTF alerts, bulge | 179 of 179 patches | Quaoar recovered; nothing new |
+| ZTF alerts, anticenter | 145 of 404 patches | nothing new |
+| DECam catalog, dense bulge | 57 of 57 patches | every track rejected as chance alignment |
+| DECam catalog, ecliptic fields | 22 of 124 patches (group 1 of 5) | 9 known TNOs found and named on their own, including the extreme TNO (765047) 2013 RA109; every other track rejected |
+| Shift-and-stack, 2019 bulge field | 8 of 58 CCDs, two nights each | nothing unknown; one single-night candidate failed night 2 |
+| Shift-and-stack, 2015 g-band field | 2 of 60 CCDs, two nights each | nothing unknown |
+
+`candidate_log.md` lists every track that reached review and why it was rejected. The stacking searches were the
+best remaining chance: each CCD reaches r ≈ 24.3 (bulge) or r ≈ 25.0 (g field) at half completeness, and about
+a rough estimate from published TNO counts put about 0.1 unknown bodies on each CCD, so the 10 CCDs searched
+held about one on average. Per-CCD summaries are in `results/shiftstack_field_*.log`; `src/dt_field.py` resumes a
+field run where it stopped, skipping the CCDs already in its log.
 
 **The search recovered Quaoar on its own.** Quaoar (50000) is a known body
 about 43 au away. The ZTF search linked it in 2019, 2025 and 2026, with fit

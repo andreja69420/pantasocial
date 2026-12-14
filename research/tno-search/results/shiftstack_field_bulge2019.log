@@ -1,0 +1,12 @@
+12-14 09:17 CCD 28 done: A inj 33/40 false 0; B inj 31/40 false 0; night B: injected 32/35, not injected 0/1 at S/N >= 6; pilot (prefix dt/w58663_28, dt/w58664_28)
+12-14 09:17 start: 59 CCDs to search (1 done before)
+12-14 09:29 start: 59 CCDs to search (1 done before)
+12-14 09:47 CCD 1 done: A inj 34/40 false 0; B inj 32/40 false 0; night B: injected 35/38, not injected 0/0 at S/N >= 6; 18 min
+12-14 10:27 start: 58 CCDs to search (2 done before)
+12-14 11:00 CCD 3 done: A inj 34/40 false 0; B inj 33/40 false 0; night B: injected 34/35, not injected 0/0 at S/N >= 6; 33 min
+12-14 11:24 start: 57 CCDs to search (3 done before); deepest 70% of exposures used
+12-14 12:13 CCD 4 done: A inj 30/40 false 0; B inj 33/40 false 0; night B: injected 27/30, not injected 0/0 at S/N >= 6; 49 min
+12-14 12:33 CCD 5 done: A inj 31/40 false 0; B inj 35/40 false 0; night B: injected 31/32, not injected 0/0 at S/N >= 6; 19 min
+12-14 12:50 CCD 6 done: A inj 35/40 false 0; B inj 35/40 false 0; night B: injected 34/35, not injected 0/0 at S/N >= 6; 18 min
+12-14 13:11 CCD 7 done: A inj 33/40 false 1; B inj 32/40 false 0; night B: injected 35/36, not injected 0/1 at S/N >= 6; 20 min
+12-14 13:30 CCD 8 done: A inj 30/40 false 0; B inj 32/40 false 0; night B: injected 30/31, not injected 0/2 at S/N >= 6; 19 min
