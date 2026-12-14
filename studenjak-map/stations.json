@@ -1,0 +1,13 @@
+{
+  "title": "Studenjak Lov na Blago",
+  "stations": [
+    { "name": "Peticija", "emoji": "📝" },
+    { "name": "Ko časti kafu?", "emoji": "☕" },
+    { "name": "Narodnjak Rizz", "emoji": "🪗" },
+    { "name": "Bubica Rizz", "emoji": "🎧" },
+    { "name": "Dejt", "emoji": "💑" },
+    { "name": "Muški paviljon", "emoji": "🚪" },
+    { "name": "CV za dečka", "emoji": "📄" },
+    { "name": "Prosidba (FINALE)", "emoji": "💍", "finale": true }
+  ]
+}

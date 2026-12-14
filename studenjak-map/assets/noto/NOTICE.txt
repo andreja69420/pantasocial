@@ -1,0 +1,2 @@
+SVG ikonice u ovom folderu su iz projekta Google Noto Emoji
+(https://github.com/googlefonts/noto-emoji), licenca Apache 2.0.

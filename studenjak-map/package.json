@@ -1,0 +1,27 @@
+{
+  "name": "studenjak-map",
+  "version": "1.0.0",
+  "private": true,
+  "description": "Animirana mapa (treasure map) za Studenjak Scavenger Hunt – Remotion",
+  "scripts": {
+    "icons": "node scripts/fetch-icons.mjs",
+    "studio": "npm run icons && remotion studio src/index.ts",
+    "preview": "npm run icons && node scripts/render.mjs preview",
+    "render-all": "npm run icons && node scripts/render.mjs all"
+  },
+  "dependencies": {
+    "@fontsource/caveat-brush": "^5.3.1",
+    "@fontsource/new-rocker": "^5.3.1",
+    "@remotion/bundler": "^4.0.550",
+    "@remotion/cli": "^4.0.550",
+    "@remotion/paths": "^4.0.550",
+    "@remotion/renderer": "^4.0.550",
+    "react": "^19.3.1",
+    "react-dom": "^19.3.1",
+    "remotion": "^4.0.550"
+  },
+  "devDependencies": {
+    "@types/react": "^19.3.3",
+    "typescript": "^7.0.2"
+  }
+}
