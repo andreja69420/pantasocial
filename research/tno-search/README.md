@@ -7,11 +7,13 @@ and about 110 au that nobody has catalogued yet.
 ## Status
 
 **No new object found so far.** The searches are still running. As of
-2026-12-14 09:17 UTC, the ZTF bulge is done (179 patches), the ZTF anticenter
-has finished 125 of 404 patches, and DECam has finished 56 of 57 dense bulge
-patches (the last one, lost to an out-of-memory kill, is being rerun). The
-shift-and-stack search of the 2019 bulge time series (below) passed its pilot
-and is running over the whole field, one CCD at a time. `candidate_log.md`
+2026-12-14 11:30 UTC, the ZTF bulge is done (179 patches), the ZTF anticenter
+has finished 136 of 404 patches, all 57 dense DECam bulge patches are done,
+and the DECam ecliptic fields have recovered five known TNOs on their own
+(`candidate_log.md`). The shift-and-stack search of the 2019 bulge time series
+(below) passed its pilot and is running over the whole field, one CCD at a
+time: 3 of 58 CCDs done, nothing unknown yet. Its pace is set by the NOIRLab
+cutout service, which slowed from about 54 to 1–5 CCD frames a minute today. `candidate_log.md`
 lists every track that reached review and why it was rejected.
 
 **The search recovered Quaoar on its own.** Quaoar (50000) is a known body
@@ -136,6 +138,20 @@ Night-1 candidates that aren't synthetic reach S/N ≈ 2 there (the highest of
 third night is the bar for a real body. A single exposure reaches r ≈ 22.6 at
 5σ. The stack finds bodies about 1.5–2 magnitudes fainter, in a field that wide TNO
 surveys avoid because of the crowding.
+
+Whole-field run (`src/dt_field.py`, nights of June 23/24 and 24/25; CCDs 2
+and 61 are dead):
+
+| CCD | Synthetic found, night 1 | Night 2 | Synthetic reappearing at S/N ≥ 6 | Other night-1 candidates reappearing |
+|---|---|---|---|---|
+| 1 | 34 of 40 | 32 of 40 | 35 of 38 | none |
+| 3 | 34 of 40 | 33 of 40 | 34 of 35 | none |
+
+From CCD 4 on, each night uses its deepest 70% of exposures (`DT_KEEP=0.7`,
+about 127 instead of 181). Downloads, not computing, set the pace while the
+cutout service is slow. On the depth list this costs about 0.10 mag of stack
+depth, which loses roughly 14% of bodies per CCD, against 30% fewer frames to
+fetch. The 8.9-hour span of the night is kept.
 
 The first pass at the cross-night test also caught one false match worth
 recording. A strong "two-night candidate" (S/N 8.1, then 8.9) was a weaker

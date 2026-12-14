@@ -43,6 +43,11 @@ EX['night'] = np.floor(EX.mjd - 0.75).astype(int)
 EX = EX[EX['filter'].isin(list(BANDS)) & (EX.exptime >= MINEXP) &
         (np.hypot((EX.ra - FIELD[0]) * np.cos(np.radians(FIELD[1])), EX.dec - FIELD[1]) < 0.03)]
 SCI = EX[EX.night == NIGHT].sort_values('mjd')
+# downloads, not computing, set the pace when the cutout service is slow: optionally keep only the deepest
+# fraction of the night's exposures (depth for a TNO of the assumed colours); 70% costs ~0.1 mag of stack depth
+KEEP = float(os.environ.get('DT_KEEP', 1))
+if KEEP < 1:
+    SCI = SCI.loc[(SCI.depth95 - SCI['filter'].map(BANDS)).nlargest(int(round(KEEP * len(SCI)))).index].sort_values('mjd')
 if len(sys.argv) > 5:
     TN = [int(x) for x in sys.argv[5].split(',')]
 else:

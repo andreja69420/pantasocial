@@ -123,7 +123,7 @@ done = set()
 if os.path.exists(LOG):
     done = {int(l.split()[3]) for l in open(LOG) if ' CCD ' in l and ' done:' in l}
 todo = [c for c in CCDS if c not in done]
-log(f'start: {len(todo)} CCDs to search ({len(done)} done before)')
+log(f'start: {len(todo)} CCDs to search ({len(done)} done before); deepest {float(os.environ.get("DT_KEEP", 1)):.0%} of exposures used')
 pf = None
 for i, ccd in enumerate(todo):
     t0 = time.time()
