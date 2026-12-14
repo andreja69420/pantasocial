@@ -12,7 +12,7 @@ has finished 136 of 404 patches, all 57 dense DECam bulge patches are done,
 and the DECam ecliptic fields have recovered five known TNOs on their own
 (`candidate_log.md`). The shift-and-stack search of the 2019 bulge time series
 (below) passed its pilot and is running over the whole field, one CCD at a
-time: 3 of 58 CCDs done, nothing unknown yet. Its pace is set by the NOIRLab
+time: 4 of 58 CCDs done, nothing unknown yet. Its pace is set by the NOIRLab
 cutout service, which slowed from about 54 to 1–5 CCD frames a minute today. `candidate_log.md`
 lists every track that reached review and why it was rejected.
 
@@ -146,12 +146,15 @@ and 61 are dead):
 |---|---|---|---|---|
 | 1 | 34 of 40 | 32 of 40 | 35 of 38 | none |
 | 3 | 34 of 40 | 33 of 40 | 34 of 35 | none |
+| 4 (70% of exposures) | 30 of 40 | 33 of 40 | 27 of 30 | none |
 
 From CCD 4 on, each night uses its deepest 70% of exposures (`DT_KEEP=0.7`,
 about 127 instead of 181). Downloads, not computing, set the pace while the
 cutout service is slow. On the depth list this costs about 0.10 mag of stack
 depth, which loses roughly 14% of bodies per CCD, against 30% fewer frames to
-fetch. The 8.9-hour span of the night is kept.
+fetch. The 8.9-hour span of the night is kept. At the faint end (r 24.0–24.5), synthetic bodies are found 5 of
+18 times on CCD 4 with 70% of exposures, against 13 of 26 on CCDs 1, 3 and 28 with all of them: not yet a
+significant difference, and tallied as more CCDs finish.
 
 The first pass at the cross-night test also caught one false match worth
 recording. A strong "two-night candidate" (S/N 8.1, then 8.9) was a weaker
