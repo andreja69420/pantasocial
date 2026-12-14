@@ -93,7 +93,11 @@ for k, r in T.iterrows():
     elif (sp := r_spread(r))[0] > 1.5:
         open('auto_rejected.txt', 'a').write(f'{desc} :: brightness spread {sp[0]:.1f} mag on the r scale ({sp[1]})\n')
     elif not dense and sp[2] is not None and (kn := jpl_tno(sp[2])):
-        print(f'KNOWN OBJECT RECOVERED: {kn} :: {desc}', flush=True)
+        name = kn.split(' (')[0] if kn.startswith('(') else kn.split(' ')[0]
+        known = set(open('nsc_known_seen.txt').read().split('\n')) if os.path.exists('nsc_known_seen.txt') else set()
+        if name not in known:
+            print(f'KNOWN OBJECT RECOVERED: {kn} :: {desc}', flush=True)
+            open('nsc_known_seen.txt', 'a').write(name + '\n')
     elif not dense and (mn := missing_nights(k, r))[0] < 1e-4:
         open('auto_rejected.txt', 'a').write(f'{desc} :: missing nights: seen on {mn[2]} of {mn[1]} other covered nights, '
                                              f'p = {mn[0]:.1e}\n')
