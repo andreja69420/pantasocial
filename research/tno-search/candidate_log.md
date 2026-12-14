@@ -78,3 +78,16 @@ was never inside the downloaded patches (RA 290–309°, Dec −21.5 to −23.6,
 |---|---|---|---|
 | ZTF anticenter, 2652 (track 10) | RA 81.36, Dec +33.11, 2019 Dec, 6 nights, fit 36.7 au, i = 14.7° | **known: (84922) 2003 VS2** | JPL match; a plutino at V ≈ 19.7, near ZTF's limit. Second real object recovered without help |
 | ZTF anticenter, 3290 (track 903) | RA 75.11, Dec +25.92, 2026 Oct 5 – Nov 30, 4 nights, fit 34.2 au, a = 273, e = 0.88, i = 24°, V ≈ 19.6 | rejected: **four different known asteroids** | Passed alert vetting (drb ≥ 0.99), the first/last-alert JPL check and the missing-nights test (p = 0.01), so it reached review. Checked one by one, each alert is a different main-belt asteroid, 0.13–0.40″ away: (63715) 2001 QL212, (158134) 2001 FT64, (167412) 2003 WQ131, (295837) 2008 VC3. The r-band alerts also differ by 1.25 mag. `jpl_known.py` now checks every alert when no single body fits, and such tracks are auto-rejected (KNOWN-PARTS) |
+| ZTF anticenter, 3294 (track 910) | RA 85.95, Dec +24.03, 2026, 6 nights, fit 39.2 au, a = 75.9, e = 0.52, i = 29.2°, V ≈ 20.1 | **known: (145451) Rumina (2005 RM43)** | JPL match. Third real distant object recovered without help |
+
+## DECam ecliptic fields (running)
+
+| Source | Where / when | Verdict | Why |
+|---|---|---|---|
+| DECam ecliptic, 6976 (track 0) | RA 1.28, Dec −6.65, 2017 Sep 21 – Nov 27, 4 detections on 4 nights, fit 53.3 au, e = 0.70, i = 37.7°, rms 0.13″ | rejected: brightness | On the r scale the detections read 22.4, 21.7, 18.4 and 19.8: a 3.9-mag spread from four unrelated sources (one of them 3.9″ wide). Also never seen on 7 other nights that covered the predicted path (p = 8×10⁻⁵) |
+| DECam ecliptic, 6976 (track 1) | RA 1.23, Dec −7.60, 2017 Sep 21 – Nov 27, 4 detections on 4 nights, fit 33.7 au, e = 0.65, i = 39.2°, rms 0.06″ | rejected: brightness | g 21.2 but r 23.2 and 23.4 (a real body is brighter in r than in g), z 20.3: a 2.9-mag spread on the r scale |
+
+These two showed that the linker, which compares brightness only pair by pair, can chain unrelated sources in the
+lighter ecliptic fields, where nights have too few exposures for the pixel stack. `src/triage_nsc.py` now
+rejects any DECam track whose detections span more than 1.5 mag on the r scale (typical TNO colours: r = g − 0.7,
+i + 0.3, z + 0.4), and gives ecliptic tracks the missing-nights test automatically (rejected below p = 10⁻⁴).
