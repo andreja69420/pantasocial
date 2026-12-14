@@ -7,7 +7,8 @@ real body varies by a few tenths, and the linker only compares brightness pair b
 sources can get through (written to auto_rejected.txt). Every other reported track gets a pixel-level verdict from
 a difference-image stack (stack_vet_nsc.py), cached by its detection set in stack_verdicts.tsv. Outside the
 bulge, where most nights have too few exposures to stack, a track also gets the missing-nights test
-(vet_tracks.py): it is rejected below p = 1e-4, the same rule as for ZTF. Those tracks are first checked against
+(vet_tracks.py), which also counts the deep exposures of the track's own nights that should have repeated a
+single-measurement detection; it is rejected below p = 1e-4 (both parts together), the same rule as for ZTF. Those tracks are first checked against
 known TNOs and Centaurs (JPL Small-Body Identification) and reported as recoveries if they match.
 usage: triage_nsc.py tracks.csv"""
 import sys, os, subprocess
@@ -73,9 +74,9 @@ def missing_nights(k, r):
         subprocess.run([sys.executable, '-I', 'vet_tracks.py', tmp + '.csv', 'nsc', tmp + '_out.csv', tmp + '_pix.txt'],
                        capture_output=True, text=True, timeout=3000)
         o = pd.read_csv(tmp + '_out.csv').iloc[0]
-        return float(o.pval), int(o.other_nights), int(o.other_hits)
+        return float(o.pval_all), int(o.other_nights), int(o.other_hits), int(o.same_exp), int(o.same_hits)
     except Exception:
-        return np.nan, 0, 0
+        return np.nan, 0, 0, 0, 0
     finally:
         for f in (tmp + '.csv', tmp + '_pix.txt', tmp + '_out.csv'):
             if os.path.exists(f):
@@ -99,8 +100,8 @@ for k, r in T.iterrows():
             print(f'KNOWN OBJECT RECOVERED: {kn} :: {desc}', flush=True)
             open('nsc_known_seen.txt', 'a').write(name + '\n')
     elif not dense and (mn := missing_nights(k, r))[0] < 1e-4:
-        open('auto_rejected.txt', 'a').write(f'{desc} :: missing nights: seen on {mn[2]} of {mn[1]} other covered nights, '
-                                             f'p = {mn[0]:.1e}\n')
+        open('auto_rejected.txt', 'a').write(f'{desc} :: missing nights: seen on {mn[2]} of {mn[1]} other covered nights and '
+                                             f'{mn[4]} of {mn[3]} same-night exposures, p = {mn[0]:.1e}\n')
     else:
         ik = ';'.join(sorted(r.ids.split(';')))
         if ik not in verd:
@@ -111,6 +112,7 @@ for k, r in T.iterrows():
             except subprocess.TimeoutExpired:
                 verd[ik] = 'UNTESTED timed out'
             open(VF, 'a').write(f'{ik}\t{verd[ik]}\n')
-        mtxt = f' | missing nights: seen on {mn[2]} of {mn[1]} other covered nights, p = {mn[0]:.2g}' if not dense else ''
+        mtxt = (f' | missing nights: seen on {mn[2]} of {mn[1]} other covered nights and {mn[4]} of {mn[3]} same-night '
+                f'exposures, p = {mn[0]:.2g}') if not dense else ''
         print(f'DECAM TRACK TO VET: {desc} | stack: {verd[ik]}{mtxt}', flush=True)
     open('nsc_triage_seen.txt', 'a').write(key + '\n'); seen.add(key)

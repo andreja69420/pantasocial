@@ -1,7 +1,9 @@
 """Vet single-season tracks from run_ztf_tno.py.
 For each track: refit the orbit, predict it at every image of the source survey within 60 days of the track,
 and count images that covered the predicted position deeply enough but have no detection there (missing),
-versus images where a detection sits on the prediction (extra nights picked up outside the track).
+versus images where a detection sits on the prediction (extra nights picked up outside the track). For NSC, also
+the other exposures of the track's own nights that should have repeated a single-measurement detection (p_same);
+pval_all = pval * p_same.
 usage: vet_tracks.py tracks.csv src(ztf|nsc) out.csv [pixlist for nsc]"""
 import sys, os
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
@@ -33,6 +35,13 @@ tree = None
 from scipy.spatial import cKDTree
 U = ob.unit(D.ra.values, D.dec.values); tree = cKDTree(U)
 DO = np.argsort(D.mjd.values, kind='stable'); DM = D.mjd.values[DO]
+if SRC == 'nsc':
+    # all short-lived NSC objects, unfiltered: a moving body's measurements on one night are split into chunks of
+    # 1-4 consecutive exposures, each listed at its mean time with deltamjd its time span
+    NDET = pd.concat([pd.read_csv(f'{S}/data/pix/pix{p:05d}.csv.gz', usecols=['id', 'ra', 'dec', 'mjd', 'deltamjd', 'ndet', 'gmag',
+                                                                             'rmag', 'imag', 'zmag', 'ymag'])
+                      for p in R.NSC_PIX]).astype({'id': str}).drop_duplicates('id').set_index('id')
+    NTREE = cKDTree(ob.unit(NDET.ra.values, NDET.dec.values)); NM, NDM = NDET.mjd.values, NDET.deltamjd.values
 
 rows = []
 for t in T.itertuples():
@@ -72,10 +81,32 @@ for t in T.itertuples():
     nh = len(hits)
     p_night = 1 - (1 - AV) ** other.groupby('night').size().clip(upper=3).mean() if on else 0
     pval = binom.cdf(nh, on, p_night) if on else 1.0
+    # Same night (NSC): a detection made of a single measurement (ndet 1) should repeat on the other exposures of
+    # that night, within 3 h, that covered it with depth to spare; NSC would have merged those measurements with it
+    # or listed them beside it. A brightness of the detection itself or the track median, whichever is fainter.
+    same_n = same_h = 0
+    if SRC == 'nsc':
+        for d in sub.itertuples():
+            if d.id not in NDET.index or NDET.at[d.id, 'ndet'] != 1:
+                continue
+            m = NDET.loc[d.id, ['gmag', 'rmag', 'imag', 'zmag', 'ymag']].astype(float)
+            b = m.idxmin()[0].replace('y', 'Y')
+            vd = max(m.min() - OFF[b], Vest)
+            W = E[(np.abs(E.mjd - d.mjd) < 0.125) &
+                  ~((E.mjd - 0.0005 <= d.mjd) & (d.mjd <= E.mjd + E.exptime / 86400 + 0.0005))]
+            W = W[W.depth95.values - (vd + W['filter'].map(OFF).fillna(0).values) > 0.5]
+            if not len(W):
+                continue
+            q = NTREE.query_ball_point(ob.unit(W.pra.values, W.pde.values), np.radians(3.0 / 3600))
+            for (mj, ex), lst in zip(W[['mjd', 'exptime']].values, q):
+                same_n += 1
+                same_h += any(NM[k] - NDM[k] - 0.0005 <= mj + ex / 86400 and mj - 0.0005 <= NM[k] + NDM[k] for k in lst)
+    p_same = binom.cdf(same_h, same_n, AV) if same_n else 1.0
     el = ob.elements(X, V)
     rows.append(dict(track=t.Index, center=t.center, win=t.win, ra=sub.ra.mean(), dec=sub.dec.mean(), mjd0=sub.mjd.min(),
                      n=len(sub), nights=sub.night.nunique(), arc=sub.mjd.max() - sub.mjd.min(), rms=rms, r=np.linalg.norm(X),
                      a=el[0], e=el[1], inc=el[2], mag=Vest, other_nights=on, other_hits=nh, p_night=p_night, pval=pval,
+                     same_exp=same_n, same_hits=same_h, p_same=p_same, pval_all=pval * p_same,
                      ids=t.ids))
     print({k: (round(v, 3) if isinstance(v, float) else v) for k, v in rows[-1].items() if k != 'ids'}, flush=True)
 pd.DataFrame(rows).to_csv(OUT, index=False)

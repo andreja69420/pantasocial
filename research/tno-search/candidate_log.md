@@ -91,8 +91,19 @@ was never inside the downloaded patches (RA 290–309°, Dec −21.5 to −23.6,
 | DECam ecliptic, 6212 (track 34) | RA 10.45, Dec −1.35, 2014 Nov, 5 detections on 5 nights, fit 42.7 au, a = 60.0, e = 0.51, i = 5.4°, rms 0.05″ | **known: (2013 RE109)** | JPL match 0.2″, V ≈ 22.7. Identified automatically |
 | DECam ecliptic, 6597 (track 42) | RA 17.20, Dec −5.19, 2014 Nov, 6 detections on 5 nights, fit 37.7 au, a = 50.7, e = 0.37, i = 19.5°, rms 0.04″ | **known: (2014 TB86)** | JPL match 0.1″, V ≈ 22.4. Identified automatically |
 | DECam ecliptic, 6341 (track 53) | RA 18.91, Dec −2.51, 2018 Oct, 4 detections on 4 nights, fit 37.0 au, a = 40.4, e = 0.22, i = 9.6°, rms 0.05″ | **known: (836666) 2012 TD324** | JPL match 0.0″, V ≈ 22.7. Identified automatically |
+| DECam ecliptic, 5958 (track 54) | RA 17.42, Dec +0.77, 2013 Sep 2 – Oct 7, 4 detections on 4 nights, fit 30.2 au, a = 24.0, e = 0.36, i = 12.2°, rms 0.08″ | rejected: single-exposure blips | Brightness consistent (g 23.2, g 23.8, z 23.0, i 22.5) and the motion speeds up toward October opposition as it should. But each detection is one measurement. On Oct 7, the 3 other i and 4 r exposures within 33 minutes were 0.6–0.7 mag deeper than needed and show nothing within 4″, though the i detection is 1 mag above the limit. The Oct 6 z detection is narrower than the seeing (0.51″). Also unseen on 3 other covered nights (p = 0.005) |
+| DECam ecliptic, 5958 (track 55) | RA 18.77, Dec +0.27, 2013 Oct – Nov, 10 detections on 6 nights, fit 36.9 au, a = 47.4, e = 0.28, i = 32.3°, rms 0.10″ | **known: (2013 RP124)** | JPL match 0.0″, V ≈ 22.7. Identified automatically |
+| DECam ecliptic, 5958 (track 61) | RA 18.52, Dec −0.70, 2013 Oct 8 – Nov 22, 4 detections on 4 nights, fit 36.2 au, a = 65.0, e = 0.80, i = 11.4°, rms 0.29″ | rejected: residuals and missing repeats | Residuals of 0.29″ are three times those of the real bodies above (0.01–0.10″). On Nov 4 the 380 s r exposures an hour before and after the r = 23.9 detection were 0.6 mag deeper than needed and show nothing on the path. No other night covered it |
 
 These two showed that the linker, which compares brightness only pair by pair, can chain unrelated sources in the
 lighter ecliptic fields, where nights have too few exposures for the pixel stack. `src/triage_nsc.py` now
 rejects any DECam track whose detections span more than 1.5 mag on the r scale (typical TNO colours: r = g − 0.7,
 i + 0.3, z + 0.4), and gives ecliptic tracks the missing-nights test automatically (rejected below p = 10⁻⁴).
+
+Tracks 54 and 61 added a same-night part to that test. A detection that is a single NSC measurement should repeat
+on the other exposures of its night, within 3 h, that covered the predicted spot with at least 0.5 mag to spare.
+A real body's repeats appear in NSC as chunks of 1–4 consecutive exposures listed at their mean time, so any
+short-lived NSC object on the path whose time span overlaps the exposure counts. Each exposure counts as covered
+with probability 0.65, as for other nights (chip gaps, dead CCDs, blends). On the 8 known bodies recovered so far,
+the combined p is never below 0.0098; (2013 RP124) repeats on 7 of 9 such exposures. Track 54 drops to p = 10⁻⁵,
+below the 10⁻⁴ cut (`src/vet_tracks.py`, `src/vt_sametest.sh`; per-exposure detail with `src/vt_detail.py`).
