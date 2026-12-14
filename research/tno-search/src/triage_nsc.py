@@ -2,6 +2,8 @@
 night's timestamps moved 2 days gave 29 such tracks against 23 real, with the same rms and inclinations,
 control_window.py), so there only tracks with 5+ detections or 5+ nights are reported; the rest go to nsc_noise.txt.
 Tracks from the lighter ecliptic fields are all reported until a control there says otherwise.
+A track whose orbit fit leaves residuals above 0.2" is rejected: the nine DECam tracks matched to known bodies fit to
+0.015-0.10" (median 0.044"), while about half of all tracks sit at 0.24-0.34", the mark of unrelated detections.
 A track whose detections, put on the r scale with typical TNO colours, span more than 1.5 mag is rejected: a
 real body varies by a few tenths, and the linker only compares brightness pair by pair, so chains of unrelated
 sources can get through (written to auto_rejected.txt). Every other reported track gets a pixel-level verdict from
@@ -91,6 +93,8 @@ for k, r in T.iterrows():
             f'r {r.r:.1f} a {r.a:.1f} e {r.e:.2f} i {r.inc:.1f} rms {r.rms:.2f}')
     if dense and r.n < 5 and r.nights < 5:
         open('nsc_noise.txt', 'a').write(desc + '\n')
+    elif r.rms > 0.2:
+        open('auto_rejected.txt', 'a').write(f'{desc} :: fit residuals {r.rms:.2f}" (known bodies recovered: 0.015-0.10")\n')
     elif (sp := r_spread(r))[0] > 1.5:
         open('auto_rejected.txt', 'a').write(f'{desc} :: brightness spread {sp[0]:.1f} mag on the r scale ({sp[1]})\n')
     elif not dense and sp[2] is not None and (kn := jpl_tno(sp[2])):

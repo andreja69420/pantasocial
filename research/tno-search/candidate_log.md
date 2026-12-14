@@ -95,6 +95,8 @@ was never inside the downloaded patches (RA 290–309°, Dec −21.5 to −23.6,
 | DECam ecliptic, 5958 (track 55) | RA 18.77, Dec +0.27, 2013 Oct – Nov, 10 detections on 6 nights, fit 36.9 au, a = 47.4, e = 0.28, i = 32.3°, rms 0.10″ | **known: (2013 RP124)** | JPL match 0.0″, V ≈ 22.7. Identified automatically |
 | DECam ecliptic, 5958 (track 61) | RA 18.52, Dec −0.70, 2013 Oct 8 – Nov 22, 4 detections on 4 nights, fit 36.2 au, a = 65.0, e = 0.80, i = 11.4°, rms 0.29″ | rejected: residuals and missing repeats | Residuals of 0.29″ are three times those of the real bodies above (0.01–0.10″). On Nov 4 the 380 s r exposures an hour before and after the r = 23.9 detection were 0.6 mag deeper than needed and show nothing on the path. No other night covered it |
 | DECam ecliptic, 5958 (track 63) | RA 18.45, Dec −0.00, 2013 Oct 7 – Nov 22, 4 detections on 4 nights, fit 31.2 au, a = 19.6, e = 0.99, i = 127.6°, rms 0.28″ | rejected: residuals, noise-level detection | Residuals 0.28″, about three times those of real bodies. The Oct 8 detection is g 24.6, fainter than that exposure's 95% depth (24.2), so it is most likely noise. The 4 r exposures minutes earlier that night were 0.8 mag deeper than the track's median brightness needs and show nothing. The retrograde near-parabolic orbit alone would not rule it out: comet Bernardinelli–Bernstein was found at 29 au on such an orbit |
+| DECam ecliptic, 6342 (track 77) | RA 18.36, Dec +0.20, 2013 Sep – Oct, 4 detections on 4 nights, fit 35.9 au, a = 18.4, e = 0.98, i = 167.9°, rms 0.30″ | rejected: residuals | Residuals 0.30″, three times the largest of the nine known bodies recovered (0.10″). No other night or same-night exposure covered it, so nothing else can test it |
+| DECam ecliptic, 6342 (track 82) | same detections as track 61, linked again from the neighbouring patch | rejected (duplicate of track 61) | |
 
 These two showed that the linker, which compares brightness only pair by pair, can chain unrelated sources in the
 lighter ecliptic fields, where nights have too few exposures for the pixel stack. `src/triage_nsc.py` now
@@ -108,3 +110,7 @@ short-lived NSC object on the path whose time span overlaps the exposure counts.
 with probability 0.65, as for other nights (chip gaps, dead CCDs, blends). On the 8 known bodies recovered so far,
 the combined p is never below 0.0098; (2013 RP124) repeats on 7 of 9 such exposures. Track 54 drops to p = 10⁻⁵,
 below the 10⁻⁴ cut (`src/vet_tracks.py`, `src/vt_sametest.sh`; per-exposure detail with `src/vt_detail.py`).
+
+Tracks 61, 63, 77 and 82 all fit with residuals near 0.3″, so `src/triage_nsc.py` now also rejects any DECam track
+above 0.2″. The nine tracks matched to known bodies fit to 0.015–0.10″ (median 0.044″), while about half of all
+ecliptic tracks sit at 0.24–0.34″.
