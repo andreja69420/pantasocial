@@ -7,9 +7,10 @@ and about 110 au that nobody has catalogued yet.
 ## Status
 
 **No new object found so far.** The searches are still running. As of
-2026-12-13 23:40 UTC, ZTF has finished about 120 of 179 bulge patches and
-DECam 4 of 57 dense bulge patches. `candidate_log.md` lists every track that
-reached review and why it was rejected.
+2026-12-14 07:10 UTC, the ZTF bulge is done (179 patches), the ZTF anticenter
+has finished 105 of 404 patches, and DECam has finished 32 of 57 dense bulge
+patches. `candidate_log.md` lists every track that reached review and why it
+was rejected.
 
 **The search recovered Quaoar on its own.** Quaoar (50000) is a known body
 about 43 au away. The ZTF search linked it in 2019, 2025 and 2026, with fit
@@ -66,6 +67,24 @@ On the worst window, the screen passes 659 of 22,792 candidate sets and keeps
 every set that also survives the later distance and bound-orbit checks
 (`src/bench_lost.py`). It also keeps all 95 synthetic DECam windows (worst
 0.29″) and every Quaoar track (worst 0.47″) (`src/val_screen.py`).
+
+**DECam pixel-level test.** The first DECam track with 5 detections (RA 277.63,
+Dec −28.34, 2019, fit 43 au) was unknown to JPL. It was then tested in the
+pixels. These bulge fields were observed 20–150 times a night, so
+`src/stack_diff.py` fetches small NOIRLab cutouts of every exposure on a night,
+subtracts a template made from exposures taken 2+ days away (which removes the
+stars), and median-stacks the differences along the predicted motion. A fake
+source of the track's own brightness, injected before subtraction, shows what a
+real object would give. Without subtraction, crowding limits a 53-exposure stack
+to z ≈ 20.1. With it, the limit is z ≈ 22.4.
+
+For this track, the stack along the path gives −1.3σ where the injected source
+gives +11.7σ. A second night gives 0.0σ against +12σ (r) and −0.4σ against +24σ
+(z). It is a chance alignment of single-exposure blips. Every DECam track that
+passes triage now gets this verdict automatically (`src/stack_vet_nsc.py`,
+called from `src/triage_nsc.py`). The 4-detection tracks shelved as chance-level
+are being tested the same way (`src/stack_queue.py`): this is the one test that
+can pick out a body caught only once a night.
 
 ## Where I'm looking, and why there
 

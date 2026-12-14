@@ -27,6 +27,21 @@ DECam bulge tracks with 5+ detections or 5+ nights are reviewed (`triage_nsc.py`
 `nsc_noise.txt`. The limitation: a body caught exactly once on each of 4 nights in these fields can't be told
 from chance.
 
+## DECam bulge: pixel-level test with difference-image stacks (2026-12-14)
+
+The bulge fields here were observed by a time-domain programme (object name MISHAPS_F1) with 20–150 exposures a
+night. That allows a direct test in the pixels. `stack_diff.py` fetches small NOIRLab cutouts of every exposure
+on a night around the predicted path. It subtracts a median template built from 20 same-band exposures taken
+2+ days away, when the object is arcminutes off the stamp. It then median-stacks the differences along the
+predicted motion. The null comes from the same stack along 40 wrong rates. A fake source of the track's own
+magnitude, added to the science stamps before subtraction, shows how strongly a real object would appear.
+Without subtraction, crowding limits a 53-exposure stack to z ≈ 20.1, no deeper than one exposure. With it,
+the limit is z ≈ 22.4.
+
+| Track | Where / when | Verdict | Why |
+|---|---|---|---|
+| DECam bulge, 9250 track 37 (= 9122 track 38) | RA 277.63, Dec −28.34, 2019 Jun 30 – Aug 15; 5 detections on 4 nights; fit 43 au, a = 39, e = 0.22, i = 50°, rms 0.33″ | **rejected** (pixel level) | Unknown to JPL, so it was tested in the pixels. Night 2019 Jul 2, z band, 53 exposures over 7.2 h, the track's own 2 left out: the stack along the path gives **−1.3σ**; the injected z = 20.86 source gives **+11.7σ**. A second night (2019 Aug 1) rejects it independently: r stack 0.0σ (injected r = 21.82: +12.0σ, 29 exposures), z stack −0.4σ (injected: +24.0σ, 60 exposures). The two own detections are real flux in their single exposures (z 20.7 and 21.5 in the differences), but nothing follows the orbit through the night's other exposures. Earlier signs agreed: the two r-band nights pull the fit 0.5″ in opposite directions, and all five detections are 0.4–0.9 mag below their exposures' 95% depth |
+
 ## What the Quaoar recovery changed
 
 1. **ALeRCE's detection records carry no known-object name** (`ssnamenr` is always empty), so the "known" flag in
