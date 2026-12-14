@@ -90,6 +90,7 @@ was never inside the downloaded patches (RA 290–309°, Dec −21.5 to −23.6,
 | DECam ecliptic, 6721 (track 12) | RA 4.35, Dec −4.72, 2016 Sep, 4 detections on 4 nights, fit 39.6 au, a = 45.0, e = 0.17, i = 6.5°, rms 0.04″ | **known: (2014 QX510)** | JPL match 0.2″; a classical Kuiper-belt object at V ≈ 23.1. Identified automatically by the new triage check. Shows the DECam search reaches real bodies at V ≈ 23 with only 4 detections |
 | DECam ecliptic, 6212 (track 34) | RA 10.45, Dec −1.35, 2014 Nov, 5 detections on 5 nights, fit 42.7 au, a = 60.0, e = 0.51, i = 5.4°, rms 0.05″ | **known: (2013 RE109)** | JPL match 0.2″, V ≈ 22.7. Identified automatically |
 | DECam ecliptic, 6597 (track 42) | RA 17.20, Dec −5.19, 2014 Nov, 6 detections on 5 nights, fit 37.7 au, a = 50.7, e = 0.37, i = 19.5°, rms 0.04″ | **known: (2014 TB86)** | JPL match 0.1″, V ≈ 22.4. Identified automatically |
+| DECam ecliptic, 6341 (track 53) | RA 18.91, Dec −2.51, 2018 Oct, 4 detections on 4 nights, fit 37.0 au, a = 40.4, e = 0.22, i = 9.6°, rms 0.05″ | **known: (836666) 2012 TD324** | JPL match 0.0″, V ≈ 22.7. Identified automatically |
 
 These two showed that the linker, which compares brightness only pair by pair, can chain unrelated sources in the
 lighter ecliptic fields, where nights have too few exposures for the pixel stack. `src/triage_nsc.py` now
