@@ -31,7 +31,9 @@ for r in V.itertuples():
         jk = f'KNOWN {max(set(prev), key=prev.count)} (shares alerts with an earlier JPL match)'
     else:
         jk = subprocess.run([PY, '-I', 'jpl_known.py', tf, str(r.track)], capture_output=True, text=True, env=env).stdout.strip().split('\n')[-1]
-    if jk.startswith('KNOWN'):
+    if jk.startswith('KNOWN-PARTS'):
+        open('auto_rejected.txt', 'a').write(f'{desc} :: {jk}\n')
+    elif jk.startswith('KNOWN'):
         name = jk.split()[1]
         open('known_tracks.txt', 'a').write(f'{name} {desc}\n')
         with open('known_ids.txt', 'a') as fh:

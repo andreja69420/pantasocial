@@ -155,8 +155,11 @@ def load(f, band, mjd, inject):
 T, TFW = {}, {}
 
 
-def prep_tpl(r):
-    return r['filter'], load(r['file'], r['filter'], r['mjd'], False)
+def prep_tpl(a):
+    i, r, path = a
+    img, fw = load(r['file'], r['filter'], r['mjd'], False)
+    out = np.load(path, mmap_mode='r+'); out[i] = img; out.flush(); del out
+    return fw
 
 
 def robust_sd(a):
@@ -196,16 +199,16 @@ PSIF = f'{OUT}_psi.npy'
 if not RESUME:
     t1 = time.time()
     for b, g in TPL.groupby('filter'):
+        tf = f'{OUT}_tpl_{b}.npy'
+        np.lib.format.open_memmap(tf, mode='w+', dtype=np.float32, shape=(len(g), NY, NX)).flush()
         with Pool(2) as P:
-            res = P.map(prep_tpl, g.to_dict('records'))
-        st = np.empty((len(res), NY, NX), np.float32)
-        TFW[b] = float(np.median([x[1][1] for x in res]))
-        for k in range(len(res)):
-            st[k] = res[k][1][0]; res[k] = None
+            fws = P.map(prep_tpl, [(i, r, tf) for i, r in enumerate(g.to_dict('records'))])
+        TFW[b] = float(np.median(fws))
+        st = np.load(tf, mmap_mode='r')
         T[b] = np.empty((NY, NX), np.float32)
-        for y in range(0, NY, 512):
-            T[b][y:y + 512] = np.nanmedian(st[:, y:y + 512], axis=0)
-        del res, st
+        for y in range(0, NY, 256):
+            T[b][y:y + 256] = np.nanmedian(st[:, y:y + 256], axis=0)
+        del st; os.remove(tf)
     SCI = SCI[SCI['filter'].isin(T)].reset_index(drop=True)
     np.lib.format.open_memmap(PSIF, mode='w+', dtype=np.float16, shape=(len(SCI), NY, NX)).flush()
     print(f'templates built {time.time() - t1:.0f}s', flush=True)
