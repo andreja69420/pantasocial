@@ -116,3 +116,10 @@ below the 10⁻⁴ cut (`src/vet_tracks.py`, `src/vt_sametest.sh`; per-exposure 
 Tracks 61, 63, 77 and 82 all fit with residuals near 0.3″, so `src/triage_nsc.py` now also rejects any DECam track
 above 0.2″. The nine tracks matched to known bodies fit to 0.015–0.10″ (median 0.044″), while about half of all
 ecliptic tracks sit at 0.24–0.34″.
+
+## Shift-and-stack field runs
+
+| Source | Where / when | Verdict | Why |
+|---|---|---|---|
+| Bulge 2019, CCD 7, night 1 | RA 277.779, Dec −27.606, 2019 June 24, r ≈ 23.6, S/N 9.2, motion 2.1″/h west and 0.75″/h across the ecliptic | rejected: no second night | Passed every night-1 cut, but nearly all its signal came in the second half of the night (S/N 3.2, then 9.0). On night 2, carried forward on its own motion, the best peak in the search box was S/N 3.2, at the box corner; a real body this bright gives about 9. No known TNO or Centaur within 0.1° (JPL), and the nearest of the 208 known near the field, including Rubin's, was 54′ away. Most likely a variable source or a residual artefact |
+

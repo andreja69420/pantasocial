@@ -12,7 +12,7 @@ has finished 136 of 404 patches, all 57 dense DECam bulge patches are done,
 and the DECam ecliptic fields have recovered five known TNOs on their own
 (`candidate_log.md`). The shift-and-stack search of the 2019 bulge time series
 (below) passed its pilot and is running over the whole field, one CCD at a
-time: 6 of 58 CCDs done, nothing unknown yet. A second, deeper field from 2015 passed its pilot and started
+time: 7 of 58 CCDs done, nothing unknown yet. A second, deeper field from 2015 passed its pilot and started
 its whole-field run. Its pace is set by the NOIRLab
 cutout service, which slowed from about 54 to 1–5 CCD frames a minute today. `candidate_log.md`
 lists every track that reached review and why it was rejected.
@@ -150,6 +150,7 @@ and 61 are dead):
 | 4 (70% of exposures) | 30 of 40 | 33 of 40 | 27 of 30 | none |
 | 5 (70%) | 31 of 40 | 35 of 40 | 31 of 32 | none |
 | 6 (70%) | 35 of 40 | 35 of 40 | 34 of 35 | none |
+| 7 (70%) | 33 of 40 | 32 of 40 | 35 of 36 | 1 of 1 tested, S/N 3.2 on night 2 (see `candidate_log.md`) |
 
 From CCD 4 on, each night uses its deepest 70% of exposures (`DT_KEEP=0.7`,
 about 127 instead of 181). Downloads, not computing, set the pace while the
