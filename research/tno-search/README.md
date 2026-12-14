@@ -12,7 +12,7 @@ has finished 136 of 404 patches, all 57 dense DECam bulge patches are done,
 and the DECam ecliptic fields have recovered five known TNOs on their own
 (`candidate_log.md`). The shift-and-stack search of the 2019 bulge time series
 (below) passed its pilot and is running over the whole field, one CCD at a
-time: 7 of 58 CCDs done, nothing unknown yet. A second, deeper field from 2015 passed its pilot and started
+time: 8 of 58 CCDs done, nothing unknown yet. A second, deeper field from 2015 passed its pilot and started
 its whole-field run. Its pace is set by the NOIRLab
 cutout service, which slowed from about 54 to 1–5 CCD frames a minute today. `candidate_log.md`
 lists every track that reached review and why it was rejected.
@@ -151,6 +151,7 @@ and 61 are dead):
 | 5 (70%) | 31 of 40 | 35 of 40 | 31 of 32 | none |
 | 6 (70%) | 35 of 40 | 35 of 40 | 34 of 35 | none |
 | 7 (70%) | 33 of 40 | 32 of 40 | 35 of 36 | 1 of 1 tested, S/N 3.2 on night 2 (see `candidate_log.md`) |
+| 8 (70%) | 30 of 40 | 32 of 40 | 30 of 31 | 0 of 2 (best S/N 2.8) |
 
 From CCD 4 on, each night uses its deepest 70% of exposures (`DT_KEEP=0.7`,
 about 127 instead of 181). Downloads, not computing, set the pace while the
@@ -177,6 +178,19 @@ nights of 2015 January 17/18 and 18/19 (`src/gfield_pilot.sh`, `results/shiftsta
 (the highest reaches S/N 4.4). Completeness falls to half near r ≈ 25.0, about 0.7 mag deeper than in the bulge
 and fainter than Rubin's single visits. The whole field is now running alongside the bulge (`src/gfield_run.sh`,
 all exposures, third night January 19/20).
+
+| g-field CCD | Synthetic passing all cuts, night 1 | Night 2 | Synthetic reaching S/N ≥ 6 on both nights | Other night-1 candidates reappearing |
+|---|---|---|---|---|
+| 28 (pilot) | 30 of 40 | 25 of 40 | 29 of 40 (S/N ≥ 5) | none of 15 |
+| 1 | 13 of 40 | 16 of 40 | 25 of 40 | none of 6 |
+
+On CCD 1, at the corner of the camera, most synthetic bodies that fail a night fail the motion-sharpness cut.
+That cut checks that a body's S/N drops when it is stacked at a motion 0.75″/h off. It was tuned on the
+bulge's 9-hour nights; on these 4-hour nights, with the softer image quality at the camera's edge, a real body's
+S/N drops less (median ratio 0.72 for synthetic bodies on CCD 1, against 0.36–0.52 in the bulge). The cut
+only sorts the "passing all cuts" counts, though: the cross-night test takes every night-1 candidate with
+S/N ≥ 6.5 and signal in both halves of the night, so it does not gate discoveries. End to end, 25 of 40
+synthetic bodies on CCD 1 are found on both nights.
 
 The pilot first downloaded nothing usable. DECam's CCDs 2 and 61 were dead in 2015, and the processed files then
 leave them out, so the cutout service's extension 28 held CCD 29. `src/dtrack.py` now reads the CCD number in each
