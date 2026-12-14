@@ -7,11 +7,13 @@ real body varies by a few tenths, and the linker only compares brightness pair b
 sources can get through (written to auto_rejected.txt). Every other reported track gets a pixel-level verdict from
 a difference-image stack (stack_vet_nsc.py), cached by its detection set in stack_verdicts.tsv. Outside the
 bulge, where most nights have too few exposures to stack, a track also gets the missing-nights test
-(vet_tracks.py): it is rejected below p = 1e-4, the same rule as for ZTF.
+(vet_tracks.py): it is rejected below p = 1e-4, the same rule as for ZTF. Those tracks are first checked against
+known TNOs and Centaurs (JPL Small-Body Identification) and reported as recoveries if they match.
 usage: triage_nsc.py tracks.csv"""
 import sys, os, subprocess
 import numpy as np, pandas as pd, healpy as hp
 os.chdir(os.path.dirname(os.path.abspath(__file__)))
+sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 tf = sys.argv[1]
 if not os.path.exists(tf):
     sys.exit()
@@ -30,18 +32,36 @@ def r_spread(r):
     for p in [int(r.center)] + [int(q) for q in hp.get_all_neighbours(32, int(r.center)) if q >= 0]:
         if p not in _pix:
             f = f'{S}/data/pix/pix{p:05d}.csv.gz'
-            _pix[p] = pd.read_csv(f, usecols=['id'] + list(TO_R)).astype({'id': str}) if os.path.exists(f) else None
+            _pix[p] = pd.read_csv(f, usecols=['id', 'ra', 'dec', 'mjd'] + list(TO_R)).astype({'id': str}) if os.path.exists(f) else None
         if _pix[p] is not None:
             L.append(_pix[p][_pix[p].id.isin(ids)])
     if not L:
-        return np.nan, ''
-    D = pd.concat(L).drop_duplicates('id')
+        return np.nan, '', None
+    D = pd.concat(L).drop_duplicates('id').sort_values('mjd')
     req = []
     for _, d in D.iterrows():
         v = [d[c] + TO_R[c] for c in TO_R if d[c] < 50]
         if v:
             req.append(v[0])
-    return (max(req) - min(req) if len(req) >= 2 else np.nan), ' '.join(f'{x:.1f}' for x in req)
+    return (max(req) - min(req) if len(req) >= 2 else np.nan), ' '.join(f'{x:.1f}' for x in req), D.iloc[0]
+
+
+def jpl_tno(d):
+    # restricted to TNOs and Centaurs: the general query times out for old epochs, and the fit says the body is distant
+    import requests
+    from known_check import sexa
+    p = {'sb-kind': 'a', 'mpc-code': 'W84', 'obs-time': f'{d.mjd + 2400000.5:.6f}', 'fov-ra-center': sexa(d.ra, True),
+         'fov-dec-center': sexa(d.dec, False), 'fov-ra-hwidth': 0.05, 'fov-dec-hwidth': 0.05, 'sb-class': 'TNO,CEN',
+         'two-pass': 'true', 'suppress-first-pass': 'true'}
+    for _ in range(3):
+        try:
+            j = requests.get('https://ssd-api.jpl.nasa.gov/sb_ident.api', params=p, timeout=400).json()
+            rows = j.get('data_second_pass') or []
+            near = [(float(x[5]), x[0], x[6]) for x in rows if float(x[5]) < 15]
+            return f'{min(near)[1]} ({min(near)[0]:.1f}", V {min(near)[2]})' if near else ''
+        except Exception:
+            pass
+    return None
 
 def missing_nights(k, r):
     tmp = f'vt_tmp_{os.getpid()}'
@@ -72,6 +92,8 @@ for k, r in T.iterrows():
         open('nsc_noise.txt', 'a').write(desc + '\n')
     elif (sp := r_spread(r))[0] > 1.5:
         open('auto_rejected.txt', 'a').write(f'{desc} :: brightness spread {sp[0]:.1f} mag on the r scale ({sp[1]})\n')
+    elif not dense and sp[2] is not None and (kn := jpl_tno(sp[2])):
+        print(f'KNOWN OBJECT RECOVERED: {kn} :: {desc}', flush=True)
     elif not dense and (mn := missing_nights(k, r))[0] < 1e-4:
         open('auto_rejected.txt', 'a').write(f'{desc} :: missing nights: seen on {mn[2]} of {mn[1]} other covered nights, '
                                              f'p = {mn[0]:.1e}\n')
