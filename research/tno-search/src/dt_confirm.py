@@ -37,15 +37,19 @@ for r in C.itertuples():
     for du in np.arange(-0.5, 0.51, 0.25):
         for dw in np.arange(-0.5, 0.51, 0.25):
             vx, vy = AB @ np.array([r.u + du, r.w + dw])
-            acc = np.zeros((2 * H2 + 1, 2 * H2 + 1), np.float32); ws = 0.0
+            acc = np.zeros((2 * H2 + 1, 2 * H2 + 1), np.float32); aw = np.zeros_like(acc); ws = 0.0
             for k in range(len(PSI)):
                 xs, ys = x0 + int(round(vx * DTH[k])), y0 + int(round(vy * DTH[k]))
                 if H2 <= xs < NX - H2 and H2 <= ys < NY - H2:
-                    acc += PSI[k][ys - H2:ys + H2 + 1, xs - H2:xs + H2 + 1] * KEEP[ys - H2:ys + H2 + 1, xs - H2:xs + H2 + 1]; ws += WT[k]
+                    kp = KEEP[ys - H2:ys + H2 + 1, xs - H2:xs + H2 + 1]
+                    acc += PSI[k][ys - H2:ys + H2 + 1, xs - H2:xs + H2 + 1] * kp; aw += WT[k] * kp; ws += WT[k]
             if ws == 0:
                 continue
-            sn = acc / np.sqrt(ws)
-            out = np.ones_like(sn, bool); out[H2 - 2 * H:H2 + 2 * H + 1, H2 - 2 * H:H2 + 2 * H + 1] = False
+            ok = aw > 0.5 * ws
+            sn = np.zeros_like(acc); sn[ok] = acc[ok] / np.sqrt(aw[ok])
+            out = ok.copy(); out[H2 - 2 * H:H2 + 2 * H + 1, H2 - 2 * H:H2 + 2 * H + 1] = False
+            if out.sum() < 1000:
+                continue
             v = sn[out]; nz = 1.4826 * np.median(np.abs(v - np.median(v)))
             cen = sn[H2 - H:H2 + H + 1, H2 - H:H2 + H + 1] / nz
             j = np.unravel_index(np.argmax(cen), cen.shape)

@@ -31,7 +31,7 @@ NINJ = int(sys.argv[4]) if len(sys.argv) > 4 else 0
 FIELD = (277.135, -28.30)
 BANDS = {'z': -0.45, 'r': 0.0, 'VR': 0.05}      # injected magnitude offsets from r
 NTPL = 15
-VARCUT = float(os.environ.get('DT_VARCUT', 2.0))    # mean-square per-exposure S/N in a time bin; 0 turns it off
+VARCUT = float(os.environ.get('DT_VARCUT', 3.0))    # mean-square per-exposure S/N in a time bin; 0 turns it off
 PEAK = float(os.environ.get('DT_PEAK', 5.5))
 EX = pd.read_csv(f'{S}/data/exposures_depth_all.csv')
 EX['night'] = np.floor(EX.mjd - 0.75).astype(int)
@@ -265,15 +265,20 @@ if not os.path.exists(PBF):
         PB[k] = (PSI[k] * KEEP)[:NY2 * 2, :NX2 * 2].astype(np.float32).reshape(NY2, 2, NX2, 2).mean(axis=(1, 3))
     PB.flush(); del PB; os.replace(PBF + '.part', PBF)
 PB = np.load(PBF, mmap_mode='r')
+KB = KEEP[:NY2 * 2, :NX2 * 2].astype(np.float32).reshape(NY2, 2, NX2, 2).mean(axis=(1, 3))
 
 
 def stack_b(vx, vy):
-    acc = np.zeros((NY2, NX2), np.float32)
+    # S/N from the exposures that actually contribute at each pixel: masked pixels carry no weight
+    acc = np.zeros((NY2, NX2), np.float32); aw = np.zeros((NY2, NX2), np.float32)
     for k in range(len(PB)):
         dx, dy = int(round(vx * DTH[k] / 2)), int(round(vy * DTH[k] / 2))
         ya, yb, xa, xb = max(0, -dy), min(NY2, NY2 - dy), max(0, -dx), min(NX2, NX2 - dx)
         acc[ya:yb, xa:xb] += PB[k][ya + dy:yb + dy, xa + dx:xb + dx]
-    return acc / np.sqrt(WT.sum())
+        aw[ya:yb, xa:xb] += WT[k] * KB[ya + dy:yb + dy, xa + dx:xb + dx]
+    ok = aw > 0.5 * WT.sum()
+    sn = np.zeros_like(acc); sn[ok] = acc[ok] / np.sqrt(aw[ok])
+    return sn, ok
 
 
 MARG = 100
@@ -284,8 +289,9 @@ if not os.path.exists(f'{OUT}_peaks.csv'):
     for uu in UU:
         for ww in WW:
             vx, vy = vel_px(uu, ww)
-            sub = stack_b(vx, vy)[MARG:-MARG, MARG:-MARG]; nz = robust_sd(sub)
-            sub = sub / nz
+            sn, ok = stack_b(vx, vy)
+            sub, oks = sn[MARG:-MARG, MARG:-MARG], ok[MARG:-MARG, MARG:-MARG]
+            nz = robust_sd(sub[oks]); sub = sub / nz
             pk = (sub == maximum_filter(sub, 4)) & (sub > PEAK)
             for y, x in zip(*np.nonzero(pk)):
                 cand.append((2 * (x + MARG) + 0.5, 2 * (y + MARG) + 0.5, uu, ww, vx, vy, float(sub[y, x]), nz))
