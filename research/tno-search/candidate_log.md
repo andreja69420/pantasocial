@@ -86,6 +86,7 @@ was never inside the downloaded patches (RA 290–309°, Dec −21.5 to −23.6,
 |---|---|---|---|
 | DECam ecliptic, 6976 (track 0) | RA 1.28, Dec −6.65, 2017 Sep 21 – Nov 27, 4 detections on 4 nights, fit 53.3 au, e = 0.70, i = 37.7°, rms 0.13″ | rejected: brightness | On the r scale the detections read 22.4, 21.7, 18.4 and 19.8: a 3.9-mag spread from four unrelated sources (one of them 3.9″ wide). Also never seen on 7 other nights that covered the predicted path (p = 8×10⁻⁵) |
 | DECam ecliptic, 6976 (track 1) | RA 1.23, Dec −7.60, 2017 Sep 21 – Nov 27, 4 detections on 4 nights, fit 33.7 au, e = 0.65, i = 39.2°, rms 0.06″ | rejected: brightness | g 21.2 but r 23.2 and 23.4 (a real body is brighter in r than in g), z 20.3: a 2.9-mag spread on the r scale |
+| DECam ecliptic, 6848 (track 2) | RA 3.50, Dec −5.93, 2013 Aug 31 – Oct 10, 5 detections on 5 nights, fit 43.3 au, a = 39.4, e = 0.10, i = 22.3°, rms 0.01″ | **known: (469372) 2001 QF298** | JPL match 0.1″ from the first detection; a plutino at V ≈ 21.7 (detections g 21.8–22.1, r 21.5, z 21.3). Seen on 1 of 3 other covered nights (p = 0.08). First real distant body recovered without help by the DECam search |
 
 These two showed that the linker, which compares brightness only pair by pair, can chain unrelated sources in the
 lighter ecliptic fields, where nights have too few exposures for the pixel stack. `src/triage_nsc.py` now
