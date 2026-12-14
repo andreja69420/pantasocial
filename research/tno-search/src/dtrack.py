@@ -29,13 +29,18 @@ S = '/tmp/claude-0/s/059102681848/scratchpad'
 DL = f'{S}/data/dl_dt'; os.makedirs(DL, exist_ok=True)
 NIGHT, CCD, OUT = int(sys.argv[1]), int(sys.argv[2]), sys.argv[3]
 NINJ = int(sys.argv[4]) if len(sys.argv) > 4 else 0
-FIELD = (277.135, -28.30)
-BANDS = {'z': -0.45, 'r': 0.0, 'VR': 0.05}      # injected magnitude offsets from r
+# defaults: the 2019 bulge time series; other fields via DT_FIELD=ra,dec DT_BANDS=g:0.7,... DT_MINEXP DT_INJ_MAG=lo,hi
+FIELD = tuple(float(x) for x in os.environ.get('DT_FIELD', '277.135,-28.30').split(','))
+BANDS = {b.split(':')[0]: float(b.split(':')[1]) for b in os.environ.get('DT_BANDS', 'z:-0.45,r:0,VR:0.05').split(',')}
+# BANDS gives each band's injected magnitude offset from r (typical TNO colours)
+MINEXP = float(os.environ.get('DT_MINEXP', 100))
+INJ_MAG = [float(x) for x in os.environ.get('DT_INJ_MAG', '21.5,24.5').split(',')]
+THREADS = int(os.environ.get('DT_THREADS', 6))
 NTPL = 15
 PEAK = float(os.environ.get('DT_PEAK', 5.5))
 EX = pd.read_csv(f'{S}/data/exposures_depth_all.csv')
 EX['night'] = np.floor(EX.mjd - 0.75).astype(int)
-EX = EX[EX['filter'].isin(list(BANDS)) & (EX.exptime >= 100) &
+EX = EX[EX['filter'].isin(list(BANDS)) & (EX.exptime >= MINEXP) &
         (np.hypot((EX.ra - FIELD[0]) * np.cos(np.radians(FIELD[1])), EX.dec - FIELD[1]) < 0.03)]
 SCI = EX[EX.night == NIGHT].sort_values('mjd')
 if len(sys.argv) > 5:
@@ -70,7 +75,7 @@ if RESUME:
     SCI = pd.read_csv(f'{OUT}_sci.csv'); H0 = fits.Header.fromtextfile(f'{OUT}_ref.hdr')
     print(f'night {NIGHT} ccd {CCD}: resuming with {len(SCI)} prepared exposures', flush=True)
 else:
-    with ThreadPoolExecutor(6) as P:
+    with ThreadPoolExecutor(THREADS) as P:
         SCI = SCI.assign(file=list(P.map(fetch, SCI.exposure))).dropna(subset=['file'])
         TPL = TPL.assign(file=list(P.map(fetch, TPL.exposure))).dropna(subset=['file'])
     print(f'night {NIGHT} ccd {CCD}: {len(SCI)} science, {len(TPL)} template exposures (template nights {TN}); download {time.time() - t0:.0f}s', flush=True)
@@ -107,7 +112,7 @@ else:
     x0, y0 = rng.uniform(300, NX - 300, NINJ), rng.uniform(300, NY - 300, NINJ)
     ra0, de0 = W0.pixel_to_world_values(x0, y0)
     INJ = pd.DataFrame(dict(ra0=ra0, de0=de0, t0=TREF, u=rng.uniform(0.8, 4.8, NINJ), w=rng.uniform(-0.8, 0.8, NINJ),
-                            mag=rng.uniform(21.5, 24.5, NINJ)))
+                            mag=rng.uniform(INJ_MAG[0], INJ_MAG[1], NINJ)))
 
 
 def inj_pos(t):

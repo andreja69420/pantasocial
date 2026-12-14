@@ -97,7 +97,7 @@ def vet(OUT):
             if m.any():
                 I.loc[i, 'snr'] = R.snr[m].max(); I.loc[i, 'good'] = bool(R.good[m].any())
         I.to_csv(f'{OUT}_inj_vet.csv', index=False)
-        for lo in np.arange(21.5, 24.5, 0.5):
+        for lo in np.arange(np.floor(I.mag.min() * 2) / 2, I.mag.max(), 0.5):
             q = I[(I.mag >= lo) & (I.mag < lo + 0.5)]
             print(f'injected r {lo:.1f}-{lo + 0.5:.1f}: {int(q.good.sum())}/{len(q)} pass all cuts', flush=True)
     R.to_csv(f'{OUT}_cand.csv', index=False)
