@@ -1,0 +1,304 @@
+<!DOCTYPE html>
+<html lang="sr">
+<head>
+<meta charset="utf-8">
+<title>Foto Pantić — vizit karte</title>
+<link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:wght@500;600;700&family=Montserrat:wght@300;400;500;600;700;800&family=JetBrains+Mono:wght@400;600&display=swap" rel="stylesheet">
+<style>
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  body { font-family: 'Montserrat', sans-serif; background: #e9e7e3; color: #1a1a1a; }
+
+  /* Card is designed at 96x56mm (90x50 + 3mm bleed). Preview crops the bleed. */
+  .crop { width: 90mm; height: 50mm; overflow: hidden; position: relative; border-radius: 1.2mm;
+          box-shadow: 0 2mm 6mm rgba(0,0,0,.22), 0 .4mm 1mm rgba(0,0,0,.15); }
+  .card { width: 96mm; height: 56mm; position: absolute; left: -3mm; top: -3mm; overflow: hidden; }
+  .safe { position: absolute; left: 7mm; top: 7mm; right: 7mm; bottom: 7mm; }
+
+  .sheet { padding: 14mm 16mm 18mm; max-width: 260mm; margin: 0 auto; }
+  .sheet h1 { font-family: 'Cormorant Garamond', serif; font-size: 13mm; font-weight: 600; letter-spacing: .02em; }
+  .sheet .lead { font-size: 3.6mm; color: #555; margin-top: 2mm; max-width: 190mm; line-height: 1.5; }
+  .concept { margin-top: 12mm; }
+  .concept h2 { font-size: 4.2mm; font-weight: 700; letter-spacing: .18em; text-transform: uppercase; }
+  .concept h2 span { color: #999; font-weight: 500; margin-right: 2mm; }
+  .concept p { font-size: 3.2mm; color: #666; margin: 1.5mm 0 5mm; max-width: 200mm; line-height: 1.5; }
+  .pair { display: flex; gap: 10mm; flex-wrap: wrap; }
+  .lbl { font-size: 2.6mm; letter-spacing: .2em; text-transform: uppercase; color: #888; margin-top: 2.5mm; text-align: center; }
+
+  /* ---------- A: NOIR ---------- */
+  .a { background: #0c0c0d; color: #f2efe8; }
+  .a .grain { position: absolute; inset: 0; opacity: .35;
+    background: radial-gradient(120% 90% at 50% 0%, #1d1c1a 0%, transparent 60%); }
+  .a .gold { color: #c9a86a; }
+  .a-front .center { position: absolute; inset: 0; display: flex; flex-direction: column; align-items: center; justify-content: center; }
+  .a-front svg.ap { width: 13mm; height: 13mm; }
+  .a-front .name { font-family: 'Cormorant Garamond', serif; font-weight: 600; font-size: 7.4mm; letter-spacing: .32em; margin-top: 3.2mm; padding-left: .32em; }
+  .a-front .rule { width: 10mm; height: .2mm; background: #c9a86a; margin: 2.4mm 0 2.2mm; }
+  .a-front .tag { font-size: 1.95mm; letter-spacing: .5em; padding-left: .5em; font-weight: 500; color: #bdb6a6; }
+  .a-back .safe { display: flex; flex-direction: column; justify-content: center; }
+  .a-back .who { font-family: 'Cormorant Garamond', serif; font-size: 5.6mm; font-weight: 600; letter-spacing: .04em; }
+  .a-back .role { font-size: 1.8mm; letter-spacing: .32em; text-transform: uppercase; color: #c9a86a; margin-top: .8mm; font-weight: 600; }
+  .a-back .lines { margin-top: 4.2mm; display: grid; gap: 1.55mm; }
+  .row { display: flex; align-items: center; gap: 1.8mm; font-size: 2.25mm; font-weight: 500; white-space: nowrap; }
+  .row svg { width: 2.6mm; height: 2.6mm; flex-shrink: 0; }
+  .a-back .qrbox { position: absolute; right: 0; top: 50%; transform: translateY(-50%); text-align: center; }
+  .qr { display: block; background: #fff; padding: 1.2mm; border-radius: .6mm; }
+  .qr svg { display: block; width: 15mm; height: 15mm; }
+  .a-back .qrcap { font-size: 1.5mm; letter-spacing: .25em; text-transform: uppercase; color: #bdb6a6; margin-top: 1.4mm; }
+  .a-back .vr { position: absolute; right: 21mm; top: 2mm; bottom: 2mm; width: .15mm; background: rgba(201,168,106,.35); }
+
+  /* ---------- B: AERIAL / TOPO ---------- */
+  .b { background: #0b1622; color: #eaf2f8; }
+  .b svg.topo { position: absolute; inset: 0; width: 100%; height: 100%; }
+  .b .hud { font-family: 'JetBrains Mono', monospace; font-size: 1.6mm; letter-spacing: .12em; color: #7fd3e6; }
+  .bracket { position: absolute; width: 4mm; height: 4mm; border-color: #7fd3e6; border-style: solid; border-width: 0; opacity: .9; }
+  .bracket.tl { left: 0; top: 0; border-top-width: .3mm; border-left-width: .3mm; }
+  .bracket.tr { right: 0; top: 0; border-top-width: .3mm; border-right-width: .3mm; }
+  .bracket.bl { left: 0; bottom: 0; border-bottom-width: .3mm; border-left-width: .3mm; }
+  .bracket.br { right: 0; bottom: 0; border-bottom-width: .3mm; border-right-width: .3mm; }
+  .b-front .title { position: absolute; left: 4mm; bottom: 7mm; }
+  .b-front .title .k { font-size: 2mm; letter-spacing: .55em; color: #7fd3e6; font-weight: 600; }
+  .b-front .title .big { font-size: 8.6mm; font-weight: 800; letter-spacing: .02em; line-height: 1; margin-top: 1.2mm; }
+  .b-front .title .sub { font-size: 2.1mm; color: #a9bccb; margin-top: 1.6mm; font-weight: 400; letter-spacing: .04em; }
+  .b-front .tl-hud { position: absolute; left: 4mm; top: 3.2mm; }
+  .b-front .tr-hud { position: absolute; right: 4mm; top: 3.2mm; display: flex; align-items: center; gap: 1.2mm; }
+  .rec { width: 1.6mm; height: 1.6mm; border-radius: 50%; background: #ff4d4d; box-shadow: 0 0 1.5mm #ff4d4d; }
+  .b-front .cross { position: absolute; right: 7mm; top: 30%; width: 9mm; height: 9mm; transform: translateY(-50%); }
+  .b-back .who { font-size: 4.8mm; font-weight: 700; letter-spacing: .01em; }
+  .b-back .role { font-size: 1.85mm; color: #7fd3e6; letter-spacing: .28em; text-transform: uppercase; margin-top: .9mm; font-weight: 600; }
+  .b-back .svc { display: flex; gap: 1.6mm; margin-top: 3mm; }
+  .chip { display: flex; align-items: center; gap: 1mm; font-size: 1.75mm; font-weight: 600; letter-spacing: .14em; text-transform: uppercase;
+          padding: .9mm 1.6mm; border: .2mm solid rgba(127,211,230,.45); border-radius: 5mm; color: #dff3f8; white-space: nowrap; }
+  .chip svg { width: 2.3mm; height: 2.3mm; }
+  .b-back .lines { margin-top: 3.4mm; display: grid; gap: 1.3mm; }
+  .b-back .row svg { color: #7fd3e6; }
+  .b-back .qrbox { position: absolute; right: 0; bottom: 0; text-align: center; }
+  .b-back .qrcap { font-family: 'JetBrains Mono', monospace; font-size: 1.45mm; color: #7fd3e6; margin-top: 1.2mm; letter-spacing: .12em; }
+
+  /* ---------- C: VIEWFINDER ---------- */
+  .c-front { background: #111; color: #fff; }
+  .c-front svg.scene { position: absolute; inset: 0; width: 100%; height: 100%; }
+  .c-front .shade { position: absolute; inset: 0; background: linear-gradient(180deg, rgba(0,0,0,.25) 0%, rgba(0,0,0,0) 35%, rgba(0,0,0,0) 55%, rgba(0,0,0,.55) 100%); }
+  .c-front .hud { font-family: 'JetBrains Mono', monospace; font-size: 1.65mm; letter-spacing: .1em; text-shadow: 0 .2mm .6mm rgba(0,0,0,.6); }
+  .c-front .bracket { border-color: #fff; }
+  .c-front .top { position: absolute; left: 4mm; right: 4mm; top: 3mm; display: flex; justify-content: space-between; align-items: center; }
+  .c-front .top .l { display: flex; align-items: center; gap: 1.2mm; }
+  .c-front .focus { position: absolute; left: 50%; top: 44%; width: 7mm; height: 5mm; transform: translate(-50%,-50%); border: .25mm solid rgba(255,255,255,.85); }
+  .c-front .brand { position: absolute; left: 0; right: 0; bottom: 5mm; text-align: center; }
+  .c-front .brand .big { font-family: 'Cormorant Garamond', serif; font-size: 7.6mm; font-weight: 700; letter-spacing: .26em; padding-left: .26em; text-shadow: 0 .3mm 1.2mm rgba(0,0,0,.5); }
+  .c-front .brand .sub { font-size: 1.85mm; letter-spacing: .5em; padding-left: .5em; font-weight: 600; margin-top: .6mm; }
+  .c-front .note { position: absolute; left: 50%; top: 53%; transform: translateX(-50%); font-size: 1.5mm; letter-spacing: .1em; background: rgba(0,0,0,.45);
+                   padding: .5mm 1.4mm; border-radius: .5mm; white-space: nowrap; color: #ffe9a8; }
+  .c-back { background: #f6f3ee; color: #161616; }
+  .c-back .stripe { position: absolute; left: 0; top: 0; bottom: 0; width: 9mm; background: #161616; }
+  .c-back .stripe span { position: absolute; left: 50%; top: 50%; transform: translate(-50%,-50%) rotate(-90deg); color: #f6f3ee; font-size: 1.8mm; letter-spacing: .6em; white-space: nowrap; font-weight: 600; }
+  .c-back .inner { position: absolute; left: 14mm; top: 7mm; right: 7mm; bottom: 7mm; }
+  .c-back .who { font-family: 'Cormorant Garamond', serif; font-size: 6mm; font-weight: 700; }
+  .c-back .role { font-size: 1.8mm; letter-spacing: .3em; text-transform: uppercase; color: #b0772f; margin-top: .6mm; font-weight: 600; }
+  .c-back .svc { font-size: 1.9mm; color: #555; margin-top: 2mm; letter-spacing: .04em; }
+  .c-back .lines { margin-top: 3mm; display: grid; gap: 1.3mm; }
+  .c-back .row svg { color: #b0772f; }
+  .c-back .qrbox { position: absolute; right: 0; bottom: 0; text-align: center; }
+  .c-back .qr { padding: 0; background: transparent; }
+  .c-back .qrcap { font-size: 1.45mm; letter-spacing: .2em; text-transform: uppercase; color: #777; margin-top: 1.2mm; }
+
+  /* print mode: one 96x56mm page per card face, bleed included */
+  body.print { background: #fff; }
+  body.print .sheet > *:not(.concept), body.print .concept > h2, body.print .concept > p, body.print .lbl { display: none; }
+  body.print .sheet { padding: 0; max-width: none; }
+  body.print .concept { margin: 0; }
+  body.print .pair { display: block; }
+  body.print .crop { width: 96mm; height: 56mm; border-radius: 0; box-shadow: none; page-break-after: always; break-after: page; }
+  body.print .card { left: 0; top: 0; }
+  body.print .c-front .note { display: none; }
+  @page { size: 96mm 56mm; margin: 0; }
+</style>
+</head>
+<body>
+<svg width="0" height="0" style="position:absolute">
+  <defs>
+    <symbol id="i-phone" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M22 16.92v3a2 2 0 0 1-2.18 2 19.79 19.79 0 0 1-8.63-3.07 19.5 19.5 0 0 1-6-6 19.79 19.79 0 0 1-3.07-8.67A2 2 0 0 1 4.11 2h3a2 2 0 0 1 2 1.72c.13.96.36 1.9.7 2.81a2 2 0 0 1-.45 2.11L8.09 9.91a16 16 0 0 0 6 6l1.27-1.27a2 2 0 0 1 2.11-.45c.91.34 1.85.57 2.81.7A2 2 0 0 1 22 16.92z"/></symbol>
+    <symbol id="i-mail" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="2" y="4" width="20" height="16" rx="2"/><path d="m22 7-10 6L2 7"/></symbol>
+    <symbol id="i-ig" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="2" y="2" width="20" height="20" rx="5"/><circle cx="12" cy="12" r="4"/><circle cx="17.5" cy="6.5" r=".6" fill="currentColor"/></symbol>
+    <symbol id="i-pin" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M20 10c0 6-8 12-8 12s-8-6-8-12a8 8 0 0 1 16 0Z"/><circle cx="12" cy="10" r="3"/></symbol>
+    <symbol id="i-cam" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M14.5 4h-5L7 7H4a2 2 0 0 0-2 2v9a2 2 0 0 0 2 2h16a2 2 0 0 0 2-2V9a2 2 0 0 0-2-2h-3l-2.5-3z"/><circle cx="12" cy="13" r="3"/></symbol>
+    <symbol id="i-vid" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m22 8-6 4 6 4V8Z"/><rect x="2" y="6" width="14" height="12" rx="2"/></symbol>
+    <symbol id="i-drone" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="9" y="9" width="6" height="6" rx="1.5"/><path d="M9.5 9.5 6 6M14.5 9.5 18 6M9.5 14.5 6 18M14.5 14.5 18 18"/><circle cx="5" cy="5" r="2.6"/><circle cx="19" cy="5" r="2.6"/><circle cx="5" cy="19" r="2.6"/><circle cx="19" cy="19" r="2.6"/></symbol>
+    <symbol id="qr" viewBox="0 0 29 29"><path stroke="currentColor" fill="none" d="M0 0.5h7m4 0h3m2 0h1m1 0h2m2 0h7m-29 1h1m5 0h1m4 0h5m2 0h1m1 0h1m1 0h1m5 0h1m-29 1h1m1 0h3m1 0h1m2 0h1m3 0h1m2 0h5m1 0h1m1 0h3m1 0h1m-29 1h1m1 0h3m1 0h1m3 0h6m2 0h1m3 0h1m1 0h3m1 0h1m-29 1h1m1 0h3m1 0h1m3 0h5m1 0h3m1 0h1m1 0h1m1 0h3m1 0h1m-29 1h1m5 0h1m1 0h3m2 0h2m2 0h3m2 0h1m5 0h1m-29 1h7m1 0h1m1 0h1m1 0h1m1 0h1m1 0h1m1 0h1m1 0h1m1 0h7m-20 1h2m1 0h1m1 0h1m2 0h2m1 0h1m-21 1h1m2 0h1m1 0h2m1 0h1m1 0h2m3 0h2m2 0h1m1 0h1m1 0h1m-21 1h1m1 0h1m2 0h1m2 0h1m2 0h2m1 0h2m1 0h3m2 0h1m2 0h1m-27 1h1m3 0h1m1 0h1m1 0h3m6 0h1m4 0h4m-28 1h1m1 0h1m6 0h3m2 0h2m7 0h1m2 0h2m-28 1h1m1 0h2m2 0h1m1 0h4m4 0h2m1 0h5m1 0h1m1 0h2m-27 1h1m5 0h1m1 0h1m1 0h1m2 0h2m2 0h3m-22 1h1m2 0h1m1 0h2m4 0h2m7 0h3m2 0h4m-29 1h1m1 0h1m1 0h1m2 0h1m2 0h1m1 0h3m2 0h2m3 0h2m1 0h1m1 0h1m-27 1h1m1 0h1m2 0h1m1 0h2m1 0h4m2 0h5m1 0h1m3 0h1m-27 1h1m3 0h1m1 0h2m3 0h1m3 0h2m4 0h2m1 0h1m2 0h1m-29 1h1m1 0h1m1 0h3m3 0h1m2 0h1m3 0h1m2 0h1m1 0h1m4 0h2m-27 1h2m3 0h3m2 0h2m1 0h3m1 0h3m2 0h1m2 0h2m-29 1h1m1 0h2m2 0h4m4 0h3m2 0h6m1 0h1m-19 1h2m1 0h1m1 0h1m2 0h5m3 0h1m1 0h3m-29 1h7m2 0h2m2 0h2m3 0h1m1 0h1m1 0h1m1 0h1m2 0h1m-28 1h1m5 0h1m1 0h1m1 0h4m1 0h2m2 0h2m3 0h3m-27 1h1m1 0h3m1 0h1m2 0h3m2 0h1m2 0h1m2 0h5m3 0h1m-29 1h1m1 0h3m1 0h1m1 0h4m2 0h1m2 0h1m1 0h1m2 0h6m-28 1h1m1 0h3m1 0h1m2 0h1m4 0h1m1 0h5m3 0h3m1 0h1m-29 1h1m5 0h1m2 0h2m2 0h2m1 0h6m5 0h1m-28 1h7m1 0h2m4 0h2m1 0h1m2 0h2m3 0h1m1 0h1"/></symbol>
+  </defs>
+</svg>
+
+<div class="sheet">
+  <h1>Foto Pantić — vizit karta</h1>
+  <p class="lead">Tri koncepta, format 90 × 50 mm. Sve kontakt podatke (telefon, mejl, Instagram, grad) i QR kod treba zameniti tvojim pravim podacima pre štampe.</p>
+
+  <!-- A -->
+  <section class="concept">
+    <h2><span>01</span>Noir Aperture</h2>
+    <p>Mat crna sa zlatnim akcentom. Najelegantnija varijanta, deluje skupo i ozbiljno. Dobra za venčanja, portrete i poslovne klijente. Najbolje izgleda na debljem mat kartonu (400 g+), a zlatotisak na logu i imenu je opcija.</p>
+    <div class="pair">
+      <div><div class="crop"><div class="card a a-front">
+        <div class="grain"></div>
+        <div class="center">
+          <svg class="ap" viewBox="-50 -50 100 100" fill="none" stroke="#c9a86a" stroke-width="3.2">
+            <circle r="46"/>
+            <g id="blades">
+              <path d="M0 -46 L 22 -12"/><path d="M39.8 -23 L 21.4 13"/><path d="M39.8 23 L -0.6 25"/>
+              <path d="M0 46 L -22 12"/><path d="M-39.8 23 L -21.4 -13"/><path d="M-39.8 -23 L 0.6 -25"/>
+            </g>
+          </svg>
+          <div class="name">FOTO PANTIĆ</div>
+          <div class="rule"></div>
+          <div class="tag">FOTO · VIDEO · DRON</div>
+        </div>
+      </div></div><div class="lbl">Prednja strana</div></div>
+
+      <div><div class="crop"><div class="card a a-back">
+        <div class="grain"></div>
+        <div class="safe">
+          <div class="who">Andreja Pantić</div>
+          <div class="role">Fotograf &amp; snimatelj</div>
+          <div class="lines">
+            <div class="row"><svg class="gold"><use href="#i-phone"/></svg>+381 6X XXX XXXX</div>
+            <div class="row"><svg class="gold"><use href="#i-mail"/></svg>foto.pantic@gmail.com</div>
+            <div class="row"><svg class="gold"><use href="#i-ig"/></svg>@foto.pantic</div>
+            <div class="row"><svg class="gold"><use href="#i-pin"/></svg>Beograd · cela Srbija</div>
+          </div>
+          <div class="vr"></div>
+          <div class="qrbox">
+            <div class="qr"><svg style="color:#0c0c0d"><use href="#qr"/></svg></div>
+            <div class="qrcap">Portfolio</div>
+          </div>
+        </div>
+      </div></div><div class="lbl">Zadnja strana</div></div>
+    </div>
+  </section>
+
+  <!-- B -->
+  <section class="concept">
+    <h2><span>02</span>Aerial</h2>
+    <p>Tamnoplava sa topografskim linijama (pogled iz vazduha) i interfejsom drona: REC, 4K, visina leta. Odmah poručuje „ja snimam i dronom“, pa se razlikuje od klasičnih fotografa. Dobra za nekretnine, događaje, firme i promo spotove.</p>
+    <div class="pair">
+      <div><div class="crop"><div class="card b b-front">
+        <svg class="topo" id="topoA" viewBox="0 0 96 56" preserveAspectRatio="xMidYMid slice"></svg>
+        <div class="safe">
+          <div class="bracket tl"></div><div class="bracket tr"></div><div class="bracket bl"></div><div class="bracket br"></div>
+          <div class="hud tl-hud">ALT 120 M · 44.81°N 20.46°E</div>
+          <div class="hud tr-hud"><span class="rec"></span>REC 4K</div>
+          <svg class="cross" viewBox="0 0 40 40" fill="none" stroke="#7fd3e6" stroke-width="1.4">
+            <circle cx="20" cy="20" r="11"/><path d="M20 2v10M20 28v10M2 20h10M28 20h10"/><circle cx="20" cy="20" r="1.4" fill="#7fd3e6"/>
+          </svg>
+          <div class="title">
+            <div class="k">FOTO · VIDEO · DRON</div>
+            <div class="big">FOTO PANTIĆ</div>
+            <div class="sub">Kadrovi sa zemlje i iz vazduha.</div>
+          </div>
+        </div>
+      </div></div><div class="lbl">Prednja strana</div></div>
+
+      <div><div class="crop"><div class="card b b-back">
+        <svg class="topo" id="topoB" viewBox="0 0 96 56" preserveAspectRatio="xMidYMid slice"></svg>
+        <div class="safe">
+          <div class="who">Andreja Pantić</div>
+          <div class="role">Fotograf · snimatelj · pilot drona</div>
+          <div class="svc">
+            <span class="chip"><svg><use href="#i-cam"/></svg>Foto</span>
+            <span class="chip"><svg><use href="#i-vid"/></svg>Video</span>
+            <span class="chip"><svg><use href="#i-drone"/></svg>Dron</span>
+          </div>
+          <div class="lines">
+            <div class="row"><svg><use href="#i-phone"/></svg>+381 6X XXX XXXX</div>
+            <div class="row"><svg><use href="#i-mail"/></svg>foto.pantic@gmail.com</div>
+            <div class="row"><svg><use href="#i-ig"/></svg>@foto.pantic</div>
+          </div>
+          <div class="qrbox">
+            <div class="qr"><svg style="color:#0b1622"><use href="#qr"/></svg></div>
+            <div class="qrcap">SKENIRAJ ▸ RADOVI</div>
+          </div>
+        </div>
+      </div></div><div class="lbl">Zadnja strana</div></div>
+    </div>
+  </section>
+
+  <!-- C -->
+  <section class="concept">
+    <h2><span>03</span>Viewfinder</h2>
+    <p>Prednja strana je tvoja najbolja dron fotografija preko cele karte, sa okvirom tražila kamere preko nje. Fotografija prodaje umesto teksta. Ovde je ilustracija samo kao primer; ubaci pravu fotografiju (min. 1200 × 700 px, idealno 300 dpi).</p>
+    <div class="pair">
+      <div><div class="crop"><div class="card c-front">
+        <svg class="scene" viewBox="0 0 96 56" preserveAspectRatio="xMidYMid slice">
+          <defs>
+            <linearGradient id="sky" x1="0" y1="0" x2="0" y2="1">
+              <stop offset="0" stop-color="#2b3e66"/><stop offset=".45" stop-color="#d9826a"/><stop offset=".62" stop-color="#f3c07c"/>
+            </linearGradient>
+            <radialGradient id="sun" cx=".62" cy=".56" r=".18"><stop offset="0" stop-color="#fff3cf"/><stop offset="1" stop-color="#fff3cf" stop-opacity="0"/></radialGradient>
+          </defs>
+          <rect width="96" height="56" fill="url(#sky)"/>
+          <rect width="96" height="56" fill="url(#sun)"/>
+          <path d="M0 34 L12 27 L20 31 L33 22 L44 30 L55 25 L66 31 L78 24 L96 32 V56 H0Z" fill="#5a4a6b" opacity=".85"/>
+          <path d="M0 39 L10 35 L24 38 L38 32 L52 37 L64 34 L80 38 L96 35 V56 H0Z" fill="#3b3550"/>
+          <path d="M0 45 C20 41 30 47 48 43 S80 41 96 44 V56 H0Z" fill="#242336"/>
+          <path d="M0 50 C25 47 40 52 60 49 S88 48 96 50 V56 H0Z" fill="#161521"/>
+          <path d="M30 56 C40 50 52 48 60 44" stroke="#f3c07c" stroke-width=".35" fill="none" opacity=".55"/>
+        </svg>
+        <div class="shade"></div>
+        <div class="safe">
+          <div class="bracket tl"></div><div class="bracket tr"></div><div class="bracket bl"></div><div class="bracket br"></div>
+          <div class="hud top"><span class="l"><span class="rec"></span>REC 00:04:12</span><span>4K · 60FPS · ISO 100</span></div>
+          <div class="focus"></div>
+          <div class="brand"><div class="big">FOTO PANTIĆ</div><div class="sub">FOTO · VIDEO · DRON</div></div>
+        </div>
+        <div class="note">↑ ovde ide tvoja fotografija</div>
+      </div></div><div class="lbl">Prednja strana</div></div>
+
+      <div><div class="crop"><div class="card c-back">
+        <div class="stripe"><span>FOTO PANTIĆ</span></div>
+        <div class="inner">
+          <div class="who">Andreja Pantić</div>
+          <div class="role">Fotograf &amp; snimatelj</div>
+          <div class="svc">Venčanja · Proslave · Nekretnine · Reklamni video · Snimanje dronom</div>
+          <div class="lines">
+            <div class="row"><svg><use href="#i-phone"/></svg>+381 6X XXX XXXX</div>
+            <div class="row"><svg><use href="#i-mail"/></svg>foto.pantic@gmail.com</div>
+            <div class="row"><svg><use href="#i-ig"/></svg>@foto.pantic</div>
+          </div>
+          <div class="qrbox">
+            <div class="qr"><svg style="color:#161616"><use href="#qr"/></svg></div>
+            <div class="qrcap">Portfolio</div>
+          </div>
+        </div>
+      </div></div><div class="lbl">Zadnja strana</div></div>
+    </div>
+  </section>
+</div>
+
+<script>
+  if (location.search.includes('print')) document.body.classList.add('print');
+
+  function rng(seed) { return () => { seed |= 0; seed = seed + 0x6D2B79F5 | 0; let t = Math.imul(seed ^ seed >>> 15, 1 | seed); t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t; return ((t ^ t >>> 14) >>> 0) / 4294967296; }; }
+  function topo(id, seed, cx, cy, extra) {
+    const r = rng(seed), svg = document.getElementById(id), ns = 'http://www.w3.org/2000/svg';
+    const peaks = [[cx, cy, 1]].concat(extra);
+    peaks.forEach(([px, py, s], pi) => {
+      const ph = [r() * 6, r() * 6, r() * 6];
+      for (let k = 1; k <= 14; k++) {
+        const base = k * 3.1 * s; let d = '';
+        for (let i = 0; i <= 120; i++) {
+          const a = i / 120 * Math.PI * 2;
+          const w = 1 + .16 * Math.sin(3 * a + ph[0]) + .1 * Math.sin(5 * a + ph[1] + k * .15) + .06 * Math.sin(8 * a + ph[2]);
+          const x = px + Math.cos(a) * base * w * 1.35, y = py + Math.sin(a) * base * w * .9;
+          d += (i ? 'L' : 'M') + x.toFixed(2) + ' ' + y.toFixed(2);
+        }
+        const p = document.createElementNS(ns, 'path');
+        p.setAttribute('d', d + 'Z'); p.setAttribute('fill', 'none');
+        p.setAttribute('stroke', k % 5 === 0 ? '#7fd3e6' : '#3f6d86');
+        p.setAttribute('stroke-width', k % 5 === 0 ? '.22' : '.14');
+        p.setAttribute('opacity', k % 5 === 0 ? '.55' : '.5');
+        svg.appendChild(p);
+      }
+    });
+  }
+  topo('topoA', 7, 76, 22, [[18, 58, .8]]);
+  topo('topoB', 21, 90, 10, [[60, 70, .9]]);
+</script>
+</body>
+</html>
